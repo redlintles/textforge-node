@@ -1,15 +1,15 @@
 # Bundled core provenance
 
-Base: crates.io `textforge` **0.4.0**, upstream revision
-`6407329777e5d3c3875e8695ebc2b683f4d4f9e1` (tag `v0.4.0`), as recorded by the
-published `.cargo_vcs_info.json`. The addon builds from `vendor/textforge`
+Base: crates.io `textforge` **0.5.0**, upstream revision
+`862fbeb582979d46665ecd23850113a211a7a111`, as recorded by the published
+`.cargo_vcs_info.json`. The addon builds from `vendor/textforge`
 directly; it never silently picks up a neighboring core checkout.
 
 The snapshot is the published crate, file for file: library sources, the
-`txf`/`txfg` program sources, `docs/txfrc.schema.json` (read by the profile
-tests), README, changelog, license, original manifest and VCS metadata. The
-registry's `Cargo.lock` is omitted; the adapter's own `Cargo.lock` fixes the
-dependency resolution.
+`txf`/`txfg` program sources, the `games/` files, `docs/txfrc.schema.json` (read
+by the profile tests), README, changelog, licenses (MIT and Apache-2.0),
+original manifest and VCS metadata. The registry's `Cargo.lock` is omitted; the
+adapter's own `Cargo.lock` fixes the dependency resolution.
 
 **No engine file is edited.** The only difference from the published crate is
 `Cargo.toml`: `scripts/check-core.py` derives it from the published
@@ -20,8 +20,8 @@ Runtime dependencies and feature names are unchanged.
 ## Corrections carried by binding 0.1.0
 
 Binding 0.1.0 bundled core 0.2.0 with a reviewable patch. Core 0.3.x and 0.4.0
-cover those corrections, or decided them differently, so binding 0.2.0 carries
-no patch:
+cover those corrections, or decided them differently, so bindings 0.2.0
+and later carry no patch:
 
 | 0.1.0 correction | Core 0.4.0 |
 | --- | --- |
@@ -44,7 +44,7 @@ published crate in Cargo's registry cache.
 ## Updating the core
 
 1. Obtain maintainer approval (core `AGENTS.md`, section 17).
-2. Set `version` and `revision` in `docs/core-provenance.json`, the exact
+2. Set `version`, `revision` and `source` in `docs/core-provenance.json`, the exact
    version in `Cargo.toml` and `scripts/upstream/Cargo.toml`, then run
    `cargo fetch --manifest-path scripts/upstream/Cargo.toml` and
    `python3 scripts/check-core.py --update`.

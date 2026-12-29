@@ -57,7 +57,7 @@ at 32 levels before native conversion; core rules may impose a smaller limit.
 Invalid arity, types, ancestry and runtime variables remain core responsibilities.
 
 Numeric parameters (`NumberArgument`) take a safe integer, a `bigint`, a
-`Variable`, or text holding a `[[ ]]` expression or `{{ }}` template, such as
+`Variable`, or text holding a `[[ ]]` expression, a `{{ }}` template or a `<< >>` function call, such as
 `deleteLine('[[__LINES__ - 1]]')`. The engine resolves the text when the
 instruction runs and rejects anything that does not give an integer (plain
 digits such as `'2'` are not an expression). `val`, `var` and `mutVar` store an
@@ -88,6 +88,62 @@ Relative file paths start from the directory of the pipeline file, or from the
 working directory for plans built in code. The pipeline itself can read the
 built-in variables of the execution context, such as `__LINES__`,
 `__LEN_CHARS__`, `__COUNTER__` inside `iter` and `__PIPELINE_NAME__`.
+
+### Functions and booleans (TextForge 0.5)
+
+| Method | Mnemonic | What it does |
+| --- | --- | --- |
+| `toAscii()` | `tasc` | Removes the accents and other modifiers of Latin letters (`á` → `a`, `ø` → `o`) and expands Latin ligatures (`æ` → `ae`, `ß` → `ss`). Other scripts, distinct letters (`ð`, `þ`), punctuation and symbols are kept, so the result is not always ASCII. |
+
+`<<name args>>` in a parameter, or inside `[[ ]]`, is replaced by what the
+function returns about the text the instruction receives (inside a section, the
+section):
+
+| Kind | Functions |
+| --- | --- |
+| Extraction | `getck`, `getln`, `getlni`, `getpt`, `getgp` |
+| Search | `count`, `findpt`, `rfindpt`, `findln`, `countln` |
+| Measures | `words`, `bytes`, `chars`, `lines`, `maxlnlen`, `uniqln` |
+| Predicates | `has`, `startswith`, `endswith`, `isempty` |
+
+`Processor.functionNames()` returns them as `TextFunctionName[]`, and
+`Processor.functionSignature(name)` how a call is written, such as
+`getpt <pattern> [occurrence]` (`null` for an unknown name). A search that finds
+nothing gives `false`. An unknown name (code 32) or a wrong number of arguments
+(code 33) fails at `compile()`, registration or loading. `\<<` keeps `<<` as text
+(`'\\<<'` in a JavaScript string).
+
+Expressions, functions and `eval` can give booleans. Read as text, a boolean is
+`true` or `false`; in a numeric parameter it is an `IncompatibleTypeError`
+(code 23). As in the Rust builder there is no boolean argument: write
+`var('found', '[[true]]')`. The text `'true'` stays text.
+
+## Validation
+
+These check a pipeline without running it or processing any text, and report
+every problem instead of stopping at the first:
+
+- `Processor.validateText(source, baseDir?)`: the content of a `.textforge` file.
+  Joined pipelines are looked for relative to `baseDir`, or to the working
+  directory.
+- `Processor.validateFile(path)`: a text or bytecode file, told apart by its first
+  bytes. An unreadable file throws a `persistence` error.
+- `Processor.validateBytecode(bytes)`: the content of a `.textforgebc` file, as a
+  `Uint8Array` or `Buffer`.
+- `processor.validatePipeline(id)`: a registered pipeline. An unknown ID throws.
+
+A `ValidationReport` has `valid` (no errors; warnings are allowed), `instructions`
+(top-level instructions read) and `diagnostics`. Each `ValidationDiagnostic` has:
+
+| Field | Content |
+| --- | --- |
+| `severity` | `'error'` (it fails to load, or whenever the instruction runs) or `'warning'` (a likely mistake). |
+| `line` | Line of a text pipeline, **counting from 1** as editors do; `null` for bytecode and registered pipelines. |
+| `instruction` | Index of the top-level instruction, counting from 0; `null` when the line did not load. |
+| `error` | A `TextForgeError` with stage `validation`. It is returned, not thrown. |
+
+Positions are plain numbers. A valid report does not promise a successful run:
+failures that depend on the text, such as an index out of range, are not checked.
 
 ## Processor
 

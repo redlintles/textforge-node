@@ -1,6 +1,53 @@
 # Changelog
 
-## 0.2.0 — Unreleased
+## 0.3.0 — Unreleased
+
+Moves the bundled core from TextForge 0.4.0 to the published **0.5.0**,
+unmodified: functions and boolean values in pipelines, validation without
+running, and `toAscii`.
+
+### Behavior changes
+
+Read these before upgrading; they come from the core.
+
+- **`<<name>>` and `<<name args>>` are function calls** in every parameter that
+  accepts `{{ }}` and `[[ ]]`. A pipeline that held such text literally now
+  calls the function, or fails to compile, register or load when the name is
+  unknown. Write `\<<` to keep the text (`'\\<<'` in a JavaScript string);
+  `\<<` and `\>>` now print `<<` and `>>`. Other uses (`<< x`, a lone `>>`,
+  `<<1>>`) are still text.
+- Expressions may give **booleans**: `[[ 1 < 2 ]]` is `true`, and `eval` stores
+  a boolean, where they failed with `InvalidExprError`. In a numeric parameter
+  a boolean is an `IncompatibleTypeError` (code 23).
+- A type error inside an expression (`[[ 1 && true ]]`) has code 23
+  (`IncompatibleTypeError`) instead of 30 (`InvalidExprError`).
+- The `line_count` built-in watcher counts lines as `__LINES__` does: a lone CR,
+  VT, FF, NEL, LS or PS ends a line.
+- The message for an unknown built-in watcher changed; match `code` or `kind`.
+
+### Added
+
+- `Pipeline.toAscii()` (`tasc`): removes the accents of Latin letters and
+  expands Latin ligatures; other scripts and symbols are kept.
+- Validation without running anything: `Processor.validateText(source, baseDir?)`,
+  `Processor.validateFile(path)` (text or bytecode),
+  `Processor.validateBytecode(bytes)` and `processor.validatePipeline(id)`
+  return a `ValidationReport` with every problem, each a `ValidationDiagnostic`
+  with `severity`, `line`, `instruction` and a `TextForgeError`.
+- `Processor.functionNames()` and `Processor.functionSignature(name)` list the
+  functions pipelines can call; the `TextFunctionName` type is their union.
+- Error codes 32 (`FunctionNotFound`) and 33 (`FunctionArityError`), raised
+  before any text is processed.
+
+### Maintenance
+
+- The core is licensed MIT OR Apache-2.0 since 0.5.0 (GPL-3.0 before). The
+  binding stays GPL-3.0-only.
+- The Rust oracles are regenerated from 0.5.0: 103 builder cases and 60 processor
+  cases, now with functions, booleans and complete validation reports. New
+  `validation` suite.
+
+## 0.2.0 — 2026-11-20
 
 Moves the bundled core from TextForge 0.2.0 straight to the published **0.4.0**
 (core 0.3.x was never bundled). The engine is now unmodified.

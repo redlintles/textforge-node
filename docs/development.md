@@ -8,7 +8,7 @@ release. The binding is an adapter: engine behavior belongs to the core
 
 | Path | Contents |
 | --- | --- |
-| `src/` | Rust N-API adapter over `textforge::api::portable` (`lib.rs`: instructions, plans and errors; `processor.rs`: processor, batches and profiles; `paths.rs`, `buffers.rs`, `watchers.rs`). |
+| `src/` | Rust N-API adapter over `textforge::api::portable` (`lib.rs`: instructions, plans and errors; `processor.rs`: processor, batches and profiles; `validation.rs`: validation and the function catalog; `paths.rs`, `buffers.rs`, `watchers.rs`). |
 | `ts/` | Public TypeScript API (`index.ts`), the ESM facade (`entry.ts`), generated option types (`options.ts`) and the generated native declarations (`native-types.d.ts`). |
 | `ts/tests/` | Node test suites, built into `dist/esm/tests` and shipped with the package. |
 | `ts/type-tests/` | Compile-only checks of the public types. |
@@ -47,6 +47,7 @@ once, for the core check.
 | `ts/tests/errors.test.ts` | Error details: kind, trace, parameters, hint, report, limits, batch errors. |
 | `ts/tests/profiles.test.ts` | Execution profiles, limits and pipeline names. |
 | `ts/tests/instructions.test.ts` | `tryIgnore`, sections, expressions in numeric parameters, 0-based lines, file instructions and `pipelineJoin`. |
+| `ts/tests/validation.test.ts` | Validation reports, the function catalog, function calls and booleans, and how they persist. |
 | `ts/tests/behavior.test.ts` | The new instructions together with Unicode, the nesting rule, watchers, buffers, batches, persistence and workers. |
 | `tests/*.rs` | Portable contracts: decimal-text assignments, persistence, replacement maps. |
 | `scripts/check-distribution.mjs` | The packed tarball installed in a clean project: all suites, an ESM/CommonJS smoke test and `.mts`/`.cts` type checks. `--source` rebuilds from a source archive first. |
@@ -57,7 +58,7 @@ Never edit these by hand; regenerate them and review the diff.
 
 | Output | Command | Source |
 | --- | --- | --- |
-| Builder methods in `ts/index.ts`, `ts/options.ts`, `docs/builder-parity.json` | `python3 scripts/generate-builder.py` | Core builder trait, registry, normalization modes, watcher metrics, profile presets |
+| Builder methods in `ts/index.ts`, `ts/options.ts`, `docs/builder-parity.json` | `python3 scripts/generate-builder.py` | Core builder trait, registry, normalization modes, watcher metrics, profile presets, function registry |
 | `examples/builder_reference.rs`, `tests/fixtures/builder_reference.json` | `python3 scripts/generate-reference.py` | Core doctests plus the explicit cases in the script |
 | `tests/fixtures/processor_reference.json` | `python3 scripts/generate-processor-reference.py` | `examples/processor_reference.rs` (hand-written) |
 | `docs/processor-parity.json` | `python3 scripts/check-parity.py --write` | Core processor and portable methods |

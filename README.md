@@ -1,22 +1,23 @@
 # TextForge for Node.js
 
 Typed Node.js bindings for the TextForge text-transformation DSL. Binding version
-**0.2.0** (unreleased) bundles the published **TextForge 0.4.0** core
-(revision `6407329`) without modifications, using N-API through `napi-rs`. Both
+**0.3.0** (unreleased) bundles the published **TextForge 0.5.0** core
+(revision `862fbeb`) without modifications, using N-API through `napi-rs`. Both
 ESM and CommonJS expose the same camelCase API and share class identities, so
 objects can cross module formats.
 
 All engine operations go through `textforge::api::portable`. The Rust addon is an
 adapter; TypeScript provides the immutable fluent builder, public types and docs.
-See [core provenance](docs/core.md). Upgrading from 0.1.0? Read the
-**Behavior changes** in the [changelog](Changelog.md) first: line numbers now
-count from 0, and exports no longer create missing parent directories.
+See [core provenance](docs/core.md). Upgrading? Read the **Behavior changes** in
+the [changelog](Changelog.md) first. From 0.2.0: `<<name>>` in a parameter is now
+a function call. From 0.1.0, also: line numbers count from 0, and exports no
+longer create missing parent directories.
 
 ## Build and try
 
 Requires Node.js 22 or later, npm, and a Rust toolchain capable of building the
 locked dependencies (the core declares Rust 1.89 as its minimum). CI uses Rust
-stable; this release was tested with Rust 1.97.0 and Node.js 22.23 on Linux x64
+stable; this release was tested with Rust 1.100.1 and Node.js 22.24 on Linux x64
 with glibc. Native linking requires the
 usual platform C/C++ build tools. No browser runtime is supported.
 
@@ -128,6 +129,35 @@ instruction runs. **Lines, like characters and words, count from 0.**
 `prependFile` and `insertFile(index, path)` write or read files while the
 pipeline runs. Relative paths start from the pipeline file's directory, or the
 working directory for plans built in code.
+
+## Functions and validation (TextForge 0.5)
+
+```ts
+import { Pipeline, Processor } from 'textforge-node';
+
+const plan = new Pipeline()
+  .toAscii()
+  .deleteAfter('<<findpt ":">>')                       // numeric parameters too
+  .addToEnd(' <<chars>> chars, [[ <<count "a">> > 1 ]]');
+console.log(plan.compile().process('Ação: x')); // Acao: 5 chars, false
+
+const report = Processor.validateText("tua;\nraw '(' 'x';\nate '{{missing}}';\n");
+for (const { severity, line, error } of report.diagnostics)
+  console.log(`${line}: ${severity} ${error.kind}`);
+// 2: error TextParsingError
+// 3: error VariableNotFound
+```
+
+`<<name args>>` inserts what a function returns about the text the instruction
+receives: an integer, a text or a boolean. `Processor.functionNames()` and
+`Processor.functionSignature(name)` list the functions. Unknown names and wrong
+argument counts fail when the plan is compiled or registered. Write `\\<<` in a
+JavaScript string to keep `<<` as text.
+
+`Processor.validateText`, `validateFile`, `validateBytecode` and the instance
+method `validatePipeline(id)` check a pipeline without running it and return
+**every** problem, not only the first. `report.valid` is `true` when there are
+only warnings.
 
 ## Errors, profiles and pipeline names
 
@@ -266,4 +296,5 @@ steps.
 | [Development](docs/development.md) | Layout, tests, generators, releases |
 | [Changelog](Changelog.md) | Changes per version, behavior changes first |
 
-Licensed GPL-3.0-only, matching the bundled core. See [LICENSE](LICENSE).
+Licensed GPL-3.0-only; see [LICENSE](LICENSE). The bundled core is licensed
+MIT OR Apache-2.0 since TextForge 0.5.0.

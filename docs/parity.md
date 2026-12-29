@@ -31,6 +31,10 @@ stale signatures. New methods fail CI until mapping and fixtures are updated.
 | Native paths and feature discovery | `FilePath`, `features()` |
 | `with_profile`, `set_profile`, `profile`, `ExecutionProfile`, `Limits` (0.3) | `withProfile`, `setProfile`, `profile`, `ExecutionProfile` |
 | `set_pipeline_name`, `pipeline_name` (0.3) | `setPipelineName`, `pipelineName` |
+| `to_ascii` (0.5) | `toAscii` |
+| `validate_pipeline`, `api::validation::validate_text/file/bytecode` (0.5) | `validatePipeline`; static `Processor.validateText`, `validateFile`, `validateBytecode` |
+| `ValidationReport`, `Diagnostic`, `Severity` (0.5) | `ValidationReport`, `ValidationDiagnostic`, `'error' \| 'warning'`; filter `diagnostics` for Rust `errors()`/`warnings()` |
+| Portable `function_names`, `function_signature` (0.5) | Static `Processor.functionNames`, `functionSignature` |
 | `BindingError::details` (0.4) | `TextForgeError.kind`, `trace`, `parameters`, `cause`, `hint`, `ignorable`, `report` |
 
 This is functional parity with JavaScript ownership and value types. Public
@@ -38,16 +42,17 @@ Rust trait objects are represented by checked owned instruction descriptions.
 Production code imports only `api::portable`. Optional engine capabilities are
 all enabled; `test_access` is isolated to reference executables.
 
-The builder oracle executes 90 cases against the native public Rust API of the
-unmodified 0.4.0 core, covering every fluent method except the five file
+The builder oracle executes 103 cases against the native public Rust API of the
+unmodified 0.5.0 core, covering every fluent method except the five file
 builders, plus blocks, conditionals and nested `impl Into<TokenWrapper>` cases
 built as Rust trait objects (including a safety limit `try_ignore` does not
-ignore). Error cases compare the code and its kind. The file builders read and
+ignore), functions and booleans. Error cases compare the code and its kind. The file builders read and
 write real files in `ts/tests/instructions.test.ts`; `scripts/check-parity.py`
-requires both. The processor oracle records 52 results and complete errors from
+requires both. The processor oracle records 60 results and complete errors from
 native public methods and portable-only operations, including 0-based line
 errors, persistence, watchers, buffered execution, error details, a profile
-limit and pipeline names. Node compares stage, code, message, instruction,
+limit, pipeline names, whole validation reports (text, bytecode and registered
+pipelines) and the function signatures. Node compares stage, code, message, instruction,
 input, kind, cause, hint, ignorable and the uncolored report. Every successful
 builder case additionally round-trips through text and bytecode files.
 Separate tests cover native paths, short reads/writes, callback failures, cleanup,
