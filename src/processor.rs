@@ -16,8 +16,21 @@ pub struct ErrorData {
     pub input: String,
     pub details: ErrorDetails,
 }
+impl From<p::BindingError> for ErrorData {
+    fn from(e: p::BindingError) -> Self {
+        Self {
+            stage: stage(e.stage),
+            code: u32::from(e.code),
+            message: e.message,
+            instruction: e.instruction,
+            input: e.input,
+            details: ErrorDetails::from(*e.details),
+        }
+    }
+}
 use crate::buffers::{BufferOptions, PortableBuffer};
 use crate::paths::{BatchPool, FilePath};
+use crate::validation::NativeValidation;
 use crate::watchers::Observers;
 use crate::*;
 use textforge::api::{ExecutionProfile, Limits};
@@ -75,20 +88,10 @@ fn batch_result(
                 .map(|v| PortableBuffer { inner: Some(v) }.into_reference(env))
                 .transpose()?,
         }),
-        Err(e) => {
-            let object = ErrorData {
-                stage: stage(e.stage),
-                code: u32::from(e.code),
-                message: e.message,
-                instruction: e.instruction,
-                input: e.input,
-                details: ErrorDetails::from(*e.details),
-            };
-            Ok(BatchResult {
-                error: Some(object),
-                buffer: None,
-            })
-        }
+        Err(e) => Ok(BatchResult {
+            error: Some(e.into()),
+            buffer: None,
+        }),
     }
 }
 fn tasks(values: Vec<FileTask>) -> Vec<p::FileTask> {
@@ -106,7 +109,7 @@ fn tasks(values: Vec<FileTask>) -> Vec<p::FileTask> {
 /// ```
 /// use textforge::api::ExecutionProfile;
 /// assert_eq!(ExecutionProfile::preset("low-memory")?.spool_threshold, 64 * 1024);
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 #[napi(object, use_nullable = true)]
 pub struct NativeProfile {
@@ -188,6 +191,13 @@ impl Processor {
     #[napi]
     pub fn pipeline_name(&self, env: Env, id: String) -> Result<String> {
         self.inner.pipeline_name(&id).map_err(|e| error(env, e))
+    }
+    #[napi]
+    pub fn validate_pipeline(&self, env: Env, id: String) -> Result<NativeValidation> {
+        self.inner
+            .validate_pipeline(&id)
+            .map_err(|e| error(env, e))?
+            .try_into()
     }
     #[napi]
     pub fn add_transform(

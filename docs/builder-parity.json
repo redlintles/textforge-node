@@ -1,7 +1,7 @@
 {
-  "coreVersion": "0.4.0",
-  "apiSha256": "146953efbf3410d5353897a05bb61782320135c9816b4434828ef010475df724",
-  "registrySha256": "c4f8c832a4f256177243b74b9279a59983fccbe702aaf7b0be32464f3654234a",
+  "coreVersion": "0.5.0",
+  "apiSha256": "ebd6797ce0f9b80f24d7afd8cdc8fd96316b6fdc3fe4d642a9e225eaf6c009c5",
+  "registrySha256": "8b5c41dfb082d355c4c62756f88b8023f8a1d239fa1528a78ae2d2e8cfce2c66",
   "methods": [
     {
       "rust": "normalize_unicode",
@@ -446,6 +446,12 @@
       "rust": "to_lowercase_all",
       "javascript": "toLowercaseAll",
       "mnemonic": "tla",
+      "parameters": []
+    },
+    {
+      "rust": "to_ascii",
+      "javascript": "toAscii",
+      "mnemonic": "tasc",
       "parameters": []
     },
     {

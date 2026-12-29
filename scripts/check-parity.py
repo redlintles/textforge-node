@@ -33,7 +33,7 @@ for name in sorted(names):
  assert re.search(r'\b'+re.escape(js)+r'\(',ts),f'Missing public processor method: {name}'
  mapping.append({'rust':name,'portable':portable,'javascript':js})
 # Verify all portable instance methods are represented (including additions).
-for source in ['processor.rs','buffered.rs','watchers.rs']:
+for source in ['processor.rs','buffered.rs','watchers.rs','validation.rs','functions.rs']:
  text=(core/'src/api/portable'/source).read_text()
  for block in text.split('impl PortableProcessor {')[1:]:
   # No subsequent impl blocks in the portable processor blocks today.

@@ -1,8 +1,8 @@
-/** Typed, owned Node.js interface to TextForge 0.4.0. */
+/** Typed, owned Node.js interface to TextForge 0.5.0. */
 import native from './loader.cjs';
-import type {NativeArgument} from './native-types.js';
-import type {BuiltinWatcherMetric, ExecutionProfileName, NormalizationMode} from './options.js';
-export type {BuiltinWatcherMetric, ExecutionProfileName, NormalizationMode} from './options.js';
+import type {NativeArgument, NativeValidation} from './native-types.js';
+import type {BuiltinWatcherMetric, ExecutionProfileName, NormalizationMode, TextFunctionName} from './options.js';
+export type {BuiltinWatcherMetric, ExecutionProfileName, NormalizationMode, TextFunctionName} from './options.js';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
@@ -95,9 +95,10 @@ export class Variable {
 export function getVar(name: string): Variable { return new Variable(name); }
 export type TextArgument = string | Variable;
 /**
- * A numeric parameter: an unsigned integer, a variable, or (since TextForge 0.3.0)
- * text holding a `[[ ]]` expression or `{{ }}` template that the engine resolves when
- * the instruction runs, such as `'[[__LINES__ - 1]]'`.
+ * A numeric parameter: an unsigned integer, a variable, or text holding a `[[ ]]`
+ * expression, a `{{ }}` template or (since TextForge 0.5.0) a `<< >>` function call that
+ * the engine resolves when the instruction runs, such as `'[[__LINES__ - 1]]'` or
+ * `'<<findpt ":">>'`.
  */
 export type NumberArgument = Integer | Variable | string;
 export type ValueArgument = TextArgument | Integer;
@@ -367,6 +368,8 @@ export class Pipeline {
   toUppercaseAll(): Pipeline { return this.add('tua'); }
   /** Mirrors Rust `TextForgeBuilderMethods::to_lowercase_all` through `tla`. */
   toLowercaseAll(): Pipeline { return this.add('tla'); }
+  /** Mirrors Rust `TextForgeBuilderMethods::to_ascii` through `tasc`. */
+  toAscii(): Pipeline { return this.add('tasc'); }
   /** Mirrors Rust `TextForgeBuilderMethods::to_uppercase_single` through `tucs`. */
   toUppercaseSingle(index: NumberArgument): Pipeline { return this.add('tucs', numberArg(index)); }
   /** Mirrors Rust `TextForgeBuilderMethods::to_lowercase_single` through `tlcs`. */
@@ -655,9 +658,52 @@ export class ExecutionProfile {
     return {spoolThreshold:this.spoolThreshold, maxGeneratedBytes:this.maxGeneratedBytes, maxIterations:this.maxIterations};
   }
 }
+/** One problem found by validation, with the error a run or a load would give. */
+export interface ValidationDiagnostic {
+  /** An `error` makes the pipeline fail; a `warning` is a likely mistake. */
+  readonly severity: 'error' | 'warning';
+  /** Line of a text pipeline, counting from 1; `null` for bytecode and registered pipelines. */
+  readonly line: number | null;
+  /** Index of the top-level instruction, counting from 0; `null` when the line did not load. */
+  readonly instruction: number | null;
+  /** What is wrong (stage `validation`); returned, never thrown. */
+  readonly error: TextForgeError;
+}
+/** Everything validation found, in the order of the pipeline. */
+export interface ValidationReport {
+  /** Whether there is no error (warnings allowed). */
+  readonly valid: boolean;
+  /** Top-level instructions read; lines that did not load are not counted. */
+  readonly instructions: number;
+  readonly diagnostics: readonly ValidationDiagnostic[];
+}
+function validationReport({valid, instructions, diagnostics}: NativeValidation): ValidationReport {
+  return {valid, instructions, diagnostics:diagnostics.map(({severity, line, instruction, error}) => ({
+    severity:severity as ValidationDiagnostic['severity'], line, instruction, error:new TextForgeError(error),
+  }))};
+}
 /** Complete processor facade. All calls execute synchronously on the calling Node thread. */
 export class Processor {
   private readonly inner = new native.Processor();
+  /**
+   * Validate the text of a `.textforge` pipeline without running it, reporting every
+   * problem instead of the first. Joined pipelines (`ppjn`) are looked for relative to
+   * `baseDir`, or to the working directory.
+   */
+  static validateText(source: string, baseDir?: Path): ValidationReport {
+    return validationReport(native.validateText(text(source), baseDir === undefined ? undefined : path(baseDir).inner));
+  }
+  /** Validate a pipeline file, text or bytecode (told apart by its first bytes). Throws only when it cannot be read. */
+  static validateFile(value: Path): ValidationReport { return validationReport(native.validateFile(path(value).inner)); }
+  /** Validate the content of a `.textforgebc` pipeline. */
+  static validateBytecode(bytes: Uint8Array): ValidationReport {
+    if (!(bytes instanceof Uint8Array)) throw new TypeError('validateBytecode requires Uint8Array or Buffer');
+    return validationReport(native.validateBytecode(Buffer.from(bytes)));
+  }
+  /** Names of the functions a pipeline can call as `<<name args>>`, in the core's order. */
+  static functionNames(): TextFunctionName[] { return native.functionNames() as TextFunctionName[]; }
+  /** How a function call is written, optional arguments in brackets (`getpt <pattern> [occurrence]`); `null` for an unknown name. */
+  static functionSignature(name: string): string | null { return native.functionSignature(text(name)); }
   createPipeline(): Pipeline { return Pipeline.forProcessor(this); }
   /** Validate and register an independent pipeline snapshot, returning its ID. */
   register(source: PipelineSource): string {
@@ -681,6 +727,8 @@ export class Processor {
   setPipelineName(id: string, name: string): void { this.inner.setPipelineName(text(id),text(name)); }
   /** The name a registered pipeline reads as `__PIPELINE_NAME__`. */
   pipelineName(id: string): string { return this.inner.pipelineName(text(id)); }
+  /** Validate a registered pipeline without running it. */
+  validatePipeline(id: string): ValidationReport { return validationReport(this.inner.validatePipeline(text(id))); }
   /** Register an externally constructed pipeline or an array of instructions. */
   addTransform(source: PipelineSource): string { return this.register(source); }
   removeTransform(id: string): void { this.inner.removeTransform(text(id)); }
@@ -732,5 +780,5 @@ export class Processor {
       .map(r => r.error ? new TextForgeError(r.error) : new PortableBuffer(r.buffer!));
   }
 }
-export const version = '0.2.0';
-export const coreVersion = '0.4.0';
+export const version = '0.3.0';
+export const coreVersion = '0.5.0';

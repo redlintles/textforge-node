@@ -9,5 +9,5 @@ export type {
   ExecutionProfileSettings, Features, FileTask, InstructionArgument,
   Integer, NormalizationMode, NumberArgument, Observation, Observer, Path, PipelineBody,
   PipelineSource, ReplaceMapBody, StreamReader, StreamWriter, TextArgument, TextForgeErrorData,
-  TraceFrame, ValueArgument,
+  TextFunctionName, TraceFrame, ValidationDiagnostic, ValidationReport, ValueArgument,
 } from './index.js';

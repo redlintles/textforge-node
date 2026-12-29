@@ -10,6 +10,7 @@
 mod buffers;
 pub mod paths;
 pub mod processor;
+pub mod validation;
 mod watchers;
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
@@ -76,7 +77,7 @@ pub struct ErrorParameter {
     pub value: String,
     pub written: Option<String>,
 }
-/// Owned copy of the portable `BindingErrorDetails` (core 0.4.0).
+/// Owned copy of the portable `BindingErrorDetails` (since core 0.4.0).
 ///
 /// ```
 /// use textforge::api::portable::{InstructionSpec, PipelinePlan};

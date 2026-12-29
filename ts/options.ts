@@ -22,3 +22,26 @@ export type BuiltinWatcherMetric =
 
 /** Names of the core execution-profile presets. */
 export type ExecutionProfileName = 'balanced' | 'low-memory' | 'fast';
+
+/** Functions a pipeline can call as `<<name args>>` (TextForge 0.5.0). */
+export type TextFunctionName =
+  | 'getck'
+  | 'getln'
+  | 'getlni'
+  | 'getpt'
+  | 'getgp'
+  | 'count'
+  | 'findpt'
+  | 'rfindpt'
+  | 'findln'
+  | 'countln'
+  | 'words'
+  | 'bytes'
+  | 'chars'
+  | 'lines'
+  | 'maxlnlen'
+  | 'uniqln'
+  | 'has'
+  | 'startswith'
+  | 'endswith'
+  | 'isempty';

@@ -174,6 +174,7 @@ export declare class Processor {
   profile(): NativeProfile
   setPipelineName(id: string, name: string): void
   pipelineName(id: string): string
+  validatePipeline(id: string): NativeValidation
   addTransform(instructions: Array<Instruction>): string
   getTransformVec(id: string): Array<Instruction>
   removeTransform(id: string): void
@@ -254,7 +255,7 @@ export interface ErrorData {
 }
 
 /**
- * Owned copy of the portable `BindingErrorDetails` (core 0.4.0).
+ * Owned copy of the portable `BindingErrorDetails` (since core 0.4.0).
  *
  * ```
  * use textforge::api::portable::{InstructionSpec, PipelinePlan};
@@ -327,6 +328,12 @@ export interface FileTask {
   output: FilePath
 }
 
+/** JavaScript: `Processor.functionNames()`. */
+export declare function functionNames(): Array<string>
+
+/** JavaScript: `Processor.functionSignature('getck')`. */
+export declare function functionSignature(name: string): string | null
+
 /**
  * Internal typed argument transport. Public users construct `Instruction` in TypeScript.
  *
@@ -346,12 +353,29 @@ export interface NativeArgument {
 }
 
 /**
+ * One problem validation found; `line` counts from 1, `instruction` from 0.
+ *
+ * ```
+ * use textforge::api::portable::PortableProcessor;
+ * let report = PortableProcessor::validate_text("ate '{{missing}}';", None);
+ * assert_eq!(report.diagnostics[0].line, Some(1));
+ * assert_eq!(report.diagnostics[0].instruction, Some(0));
+ * ```
+ */
+export interface NativeDiagnostic {
+  severity: string
+  line: number | null
+  instruction: number | null
+  error: ErrorData
+}
+
+/**
  * Plain `ExecutionProfile` values; `null` limits are unlimited.
  *
  * ```
  * use textforge::api::ExecutionProfile;
  * assert_eq!(ExecutionProfile::preset("low-memory")?.spool_threshold, 64 * 1024);
- * # Ok::<(), textforge::utils::errors::TextForgeError>(())
+ * # Ok::<(), textforge::errors::TextForgeError>(())
  * ```
  */
 export interface NativeProfile {
@@ -373,6 +397,22 @@ export interface NativeProfile {
 export interface NativeReplaceRule {
   pattern: NativeArgument
   replacement: NativeArgument
+}
+
+/**
+ * Everything validation found, in the order of the pipeline.
+ *
+ * ```
+ * use textforge::api::portable::PortableProcessor;
+ * let report = PortableProcessor::validate_text("tua;", None);
+ * assert!(report.valid);
+ * assert_eq!(report.instructions, 1);
+ * ```
+ */
+export interface NativeValidation {
+  valid: boolean
+  instructions: number
+  diagnostics: Array<NativeDiagnostic>
 }
 
 /**
@@ -417,3 +457,12 @@ export interface TraceFrame {
   location: string | null
   note: string | null
 }
+
+/** JavaScript: `Processor.validateBytecode(readFileSync('pipeline.textforgebc'))`. */
+export declare function validateBytecode(bytes: Buffer): NativeValidation
+
+/** JavaScript: `Processor.validateFile('pipeline.textforge')`. */
+export declare function validateFile(path: FilePath): NativeValidation
+
+/** JavaScript: `Processor.validateText('tua;')`. */
+export declare function validateText(source: string, baseDir?: FilePath | undefined | null): NativeValidation
