@@ -1,6 +1,6 @@
 /** Compile-only contract tests: this function is intentionally never executed. */
-import {Pipeline, Observers, getVar} from '../index.js';
-import type {BuiltinWatcherMetric, NormalizationMode} from '../index.js';
+import {Pipeline, Processor, Observers, getVar} from '../index.js';
+import type {BuiltinWatcherMetric, NormalizationMode, TextFunctionName, ValidationReport} from '../index.js';
 
 export function checkLiteralOptionTypes(mode: NormalizationMode, metric: BuiltinWatcherMetric, arbitrary: string): void {
   const pipeline = new Pipeline();
@@ -45,4 +45,20 @@ export function checkReplaceMapScope(): void {
     map.addToEnd('!');
     map.end();
   });
+}
+
+export function checkValidationTypes(): void {
+  const report: ValidationReport = Processor.validateText('tua;');
+  for (const {severity, line, error} of report.diagnostics) {
+    const known: 'error' | 'warning' = severity; const kind: string = error.kind;
+    // @ts-expect-error A diagnostic may have no line (bytecode and registered pipelines).
+    line.toFixed();
+    void known; void kind;
+  }
+  // @ts-expect-error Reports are read-only.
+  report.valid = true;
+  const names: TextFunctionName[] = Processor.functionNames();
+  // @ts-expect-error Misspelled function names are rejected.
+  const wrong: TextFunctionName = 'cuont';
+  void names; void wrong;
 }

@@ -60,6 +60,11 @@ assert.throws(()=>new esm.Pipeline().deleteSingle(9).compile().process('abc'),
   e=>e instanceof cjs.TextForgeError&&e.kind==='IndexOutOfRange'&&e.parameters[0].name==='index'&&e.report.startsWith('error[12]'));
 const limited=new esm.Processor().withProfile(cjs.ExecutionProfile.balanced().withLimits({maxGeneratedBytes:8,maxIterations:null}));
 assert.throws(()=>limited.processAll(limited.register(new esm.Pipeline().repeat(3)),'abc'),e=>e.code===31&&!e.ignorable);
+// TextForge 0.5.0 surface: functions, toAscii and validation.
+assert.equal(new esm.Pipeline().toAscii().addToEnd(' <<count "a">>').compile().process('baná'),'bana 2');
+const report=cjs.Processor.validateText("raw '(' 'x';");
+assert.ok(!report.valid&&report.diagnostics[0].line===1&&report.diagnostics[0].error instanceof esm.TextForgeError);
+assert.equal(esm.Processor.functionNames().length,20);
 `;
   writeFileSync(join(consumer,'smoke.mjs'),smoke);
   run(process.execPath,['smoke.mjs'],consumer);
@@ -104,7 +109,9 @@ ExecutionProfile.preset('huge');
 try { processor.processAll('missing','x'); } catch (error) {
   if (error instanceof TextForgeError) { const kind: string = error.kind; const frames: readonly {instruction:string}[] = error.trace; void kind; void frames; }
 }
-void length; void name; void TextForgeError;
+const report: import('${manifest.name}').ValidationReport = Processor.validateText('tua;');
+const functions: import('${manifest.name}').TextFunctionName[] = Processor.functionNames();
+void length; void name; void TextForgeError; void report; void functions;
 `;
   writeFileSync(join(consumer,'consumer.mts'),esm);
   writeFileSync(join(consumer,'consumer.cts'),esm.replace(`import {ExecutionProfile,Pipeline,Processor,PortableBuffer,TextForgeError,Instruction,Observers,getVar} from '${manifest.name}';`,`import binding = require('${manifest.name}');\nconst {ExecutionProfile,Pipeline,Processor,PortableBuffer,TextForgeError,Instruction,Observers,getVar}=binding;`));
