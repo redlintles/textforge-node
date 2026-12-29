@@ -1,8 +1,8 @@
 use std::{fs::OpenOptions, io::Write, path::Path};
 
 use crate::{
-    parser::resolve_var::TokenWrapper,
-    utils::{errors::TextForgeError, validations::check_output_file_path},
+    errors::TextForgeError, parser::resolve_var::TokenWrapper,
+    utils::validations::check_output_file_path,
 };
 
 pub fn write_to_file(path: &Path, tokens: &[TokenWrapper]) -> Result<(), TextForgeError> {
@@ -18,7 +18,7 @@ pub fn write_to_file(path: &Path, tokens: &[TokenWrapper]) -> Result<(), TextFor
         .open(path)
         .map_err(|_| {
             TextForgeError::new(
-                crate::utils::errors::TextForgeErrorCode::FileOpeningError(
+                crate::errors::TextForgeErrorCode::FileOpeningError(
                     "cannot create the pipeline file".into(),
                 ),
                 "",
@@ -40,7 +40,7 @@ pub fn write_to_file(path: &Path, tokens: &[TokenWrapper]) -> Result<(), TextFor
     match success {
         true => Ok(()),
         false => Err(TextForgeError::new(
-            crate::utils::errors::TextForgeErrorCode::FileWritingError(
+            crate::errors::TextForgeErrorCode::FileWritingError(
                 "cannot write the pipeline file".into(),
             ),
             "",

@@ -3,10 +3,10 @@
 #[cfg(test)]
 mod tests {
     use crate::context::execution_context::GlobalExecutionContext;
+    use crate::errors::TextForgeErrorCode;
     use crate::parser::params::TextForgeParamTypes;
     use crate::tokens::InstructionMethods;
     use crate::tokens::transforms::cts::Cts;
-    use crate::utils::errors::TextForgeErrorCode;
 
     #[test]
     fn params_sets_index() {
@@ -117,7 +117,7 @@ mod tests {
 
         let got = t.set_params(&params);
 
-        let expected = Err(crate::utils::errors::TextForgeError::new(
+        let expected = Err(crate::errors::TextForgeError::new(
             TextForgeErrorCode::InvalidParameters(
                 "parameter 1 (`index`) must be a non-negative integer, but it is text".into(),
             ),
@@ -186,7 +186,7 @@ mod tests {
             let error = Cts::new(3).transform("ab cd".into(), None).unwrap_err();
             assert!(matches!(
                 error.error_code,
-                crate::utils::errors::TextForgeErrorCode::IndexOutOfRange(_)
+                crate::errors::TextForgeErrorCode::IndexOutOfRange(_)
             ));
             assert_eq!(
                 Cts::new(1).transform("ab cd".into(), None).unwrap(),

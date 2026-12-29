@@ -5,13 +5,11 @@ use std::{
 };
 
 use crate::{
+    errors::{TextForgeError, TextForgeErrorCode},
     globals::table::{QuerySource, QueryTarget, TOKEN_TABLE, TargetValue},
     parser::{params::TextForgeParamTypes, resolve_var::TokenWrapper},
     text::line_parser::split_line,
-    utils::{
-        errors::{TextForgeError, TextForgeErrorCode},
-        validations::check_file_path,
-    },
+    utils::validations::check_file_path,
 };
 
 pub fn read_from_text(token_string: &str) -> Result<TokenWrapper, TextForgeError> {
@@ -30,7 +28,7 @@ pub fn read_from_text(token_string: &str) -> Result<TokenWrapper, TextForgeError
 
 /// Whether a trimmed line holds no instruction: empty, or a whole-line
 /// comment starting with `//` or `#`.
-fn is_blank_or_comment(line: &str) -> bool {
+pub(crate) fn is_blank_or_comment(line: &str) -> bool {
     line.is_empty() || line.starts_with("//") || line.starts_with('#')
 }
 
@@ -129,7 +127,7 @@ pub fn read_from_file(path: &Path) -> Result<Vec<TokenWrapper>, TextForgeError> 
         Ok(x) => x,
         Err(_) => {
             return Err(TextForgeError::new(
-                crate::utils::errors::TextForgeErrorCode::FileOpeningError(
+                crate::errors::TextForgeErrorCode::FileOpeningError(
                     "cannot open the pipeline file".into(),
                 ),
                 "",
@@ -161,7 +159,7 @@ pub fn read_from_file(path: &Path) -> Result<Vec<TokenWrapper>, TextForgeError> 
             }
             Err(error) => {
                 return Err(TextForgeError::new(
-                    crate::utils::errors::TextForgeErrorCode::FileReadingError(
+                    crate::errors::TextForgeErrorCode::FileReadingError(
                         format!(
                             "cannot read line {} of the pipeline file: {error}",
                             index + 1

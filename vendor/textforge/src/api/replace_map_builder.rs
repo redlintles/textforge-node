@@ -1,8 +1,8 @@
 //! Scoped construction of named replacement maps, without executing rules.
 use crate::{
+    errors::{TextForgeError, TextForgeErrorCode},
     parser::resolve_var::{TokenWrapper, ValType},
     tokens::instructions::rmapd::Rmapd,
-    utils::errors::{TextForgeError, TextForgeErrorCode},
 };
 
 /// Collect rules for one map; `end()` closes configuration, not the pipeline.
@@ -16,7 +16,7 @@ use crate::{
 ///     map.add_replace("cat", "wolf")?.add_replace("wolf", "dog")?.end()
 /// })?.execute_replace_map("animals")?.add_to_end("!")?.build()?;
 /// assert_eq!(processor.process_all(&id, "cat wolf")?, "wolf dog!");
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 pub struct ReplaceMapBuilder {
     name: ValType,

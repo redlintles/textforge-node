@@ -72,6 +72,7 @@ pub const CATALOG: &[Entry] = &[
     Entry { name: "jsone", syntax: "jsone;", effect: "Escape as a JSON string.", group: "Encoding and Unicode" },
     Entry { name: "jsonu", syntax: "jsonu;", effect: "Unescape a JSON string.", group: "Encoding and Unicode" },
     Entry { name: "unorm", syntax: "unorm {mode};", effect: "Normalize Unicode to `nfc`, `nfd`, `nfkc` or `nfkd`.", group: "Encoding and Unicode" },
+    Entry { name: "tasc", syntax: "tasc;", effect: "Turn Latin letters with modifiers into ASCII letters and expand Latin ligatures.", group: "Encoding and Unicode" },
     Entry { name: "apl", syntax: "apl {text};", effect: "Append a line.", group: "Lines (line numbers start at 0)" },
     Entry { name: "pln", syntax: "pln {text};", effect: "Prepend a line.", group: "Lines (line numbers start at 0)" },
     Entry { name: "inl", syntax: "inl {line} {text};", effect: "Insert a line before `line` (one past the last appends).", group: "Lines (line numbers start at 0)" },

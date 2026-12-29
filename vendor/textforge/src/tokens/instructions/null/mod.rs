@@ -1,10 +1,9 @@
 use std::borrow::Cow;
 
 use crate::{
-    context::execution_context::GlobalExecutionContext,
-    parser::params::TextForgeParamTypes,
-    tokens::InstructionMethods,
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    context::execution_context::GlobalExecutionContext, errors::TextForgeError,
+    parser::params::TextForgeParamTypes, tokens::InstructionMethods,
+    utils::validations::check_vec_len,
 };
 
 #[cfg(feature = "test_access")]

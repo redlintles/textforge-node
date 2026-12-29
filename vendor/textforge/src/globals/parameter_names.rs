@@ -62,6 +62,7 @@ pub(crate) fn parameter_names(mnemonic: &str) -> &'static [&'static str] {
         "jsone" => &[],
         "jsonu" => &[],
         "unorm" => &["mode"],
+        "tasc" => &[],
         "apl" => &["text"],
         "pln" => &["text"],
         "inl" => &["line", "text"],

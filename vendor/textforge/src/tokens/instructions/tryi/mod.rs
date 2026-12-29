@@ -5,10 +5,11 @@ use std::borrow::Cow;
 
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::TextForgeError,
     parse_args,
     parser::{params::TextForgeParamTypes, resolve_var::TokenWrapper},
     tokens::InstructionMethods,
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    utils::validations::check_vec_len,
 };
 
 /// `tryi {instruction};` — Run `instruction`; if it fails, skip it (text and variables unchanged) and continue.
@@ -33,7 +34,7 @@ use crate::{
 /// let id = processor.create_pipeline().try_ignore(delete)?.add_to_end("!")?.build()?;
 /// assert_eq!(processor.process_all(&id, "abcdefghij")?, "abcde!"); // dlc ran
 /// assert_eq!(processor.process_all(&id, "abc")?, "abc!"); // dlc failed: skipped
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 #[derive(Clone, Default)]
 pub struct Tryi {

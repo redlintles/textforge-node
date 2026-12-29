@@ -1,13 +1,13 @@
 //! Temporary construction hierarchy. Only lowered instruction vectors escape to
 //! the processor; neither the parser nor the execution engine stores this tree.
 use crate::{
+    errors::TextForgeError,
     parser::{
         params::TextForgeParamTypes,
         resolve_var::{TokenWrapper, ValType},
         structure,
     },
     tokens::InstructionMethods,
-    utils::errors::TextForgeError,
 };
 
 /// A construction leaf or a group that wraps each child independently.

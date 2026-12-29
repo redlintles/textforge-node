@@ -7,7 +7,7 @@ use crate::context::execution_context::GlobalExecutionContext;
 use crate::parser::params::TextForgeParamTypes;
 
 use crate::utils::validations::check_vec_len;
-use crate::{tokens::InstructionMethods, utils::errors::TextForgeError};
+use crate::{errors::TextForgeError, tokens::InstructionMethods};
 
 /// `rev;` — Reverse the characters.
 ///

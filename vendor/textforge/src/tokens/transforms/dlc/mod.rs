@@ -7,7 +7,7 @@ use crate::context::execution_context::GlobalExecutionContext;
 use crate::utils::validations::check_vec_len;
 use crate::{tokens::InstructionMethods, utils::validations::check_chunk_bound_indexes};
 
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 
 use crate::parser::params::TextForgeParamTypes;
 /// `dlc {start} {end};` — Delete the characters `start..=end`.
@@ -87,12 +87,12 @@ impl InstructionMethods for Dlc {
                         format!(
                             "the range starts at character {}, but the text has {}",
                             self.start_index,
-                            crate::utils::errors::plural(input.chars().count(), "character")
+                            crate::errors::plural(input.chars().count(), "character")
                         )
                         .into(),
                     ),
                     "",
-                    crate::utils::errors::input_excerpt(&input),
+                    crate::errors::input_excerpt(&input),
                 )
             })?;
 

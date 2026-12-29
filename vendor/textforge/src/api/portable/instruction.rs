@@ -1,10 +1,10 @@
 use crate::{
+    errors::{TextForgeError, TextForgeErrorCode},
     globals::table::{QuerySource, QueryTarget, TOKEN_TABLE, TargetValue},
     parser::{
         params::{MAX_DEPTH_ASSOC_PAYLOAD, MAX_DEPTH_NORMAL, TextForgeParamTypes},
         resolve_var::{TokenWrapper, ValType},
     },
-    utils::errors::{TextForgeError, TextForgeErrorCode},
 };
 
 /// An owned, language-neutral instruction argument.
@@ -195,6 +195,9 @@ pub(super) fn describe(root: &TokenWrapper) -> Result<InstructionSpec, TextForge
                     Argument::Variable(name.clone())
                 }
                 ValType::Literal(TextForgeParamTypes::String(text)) => Argument::Text(text.clone()),
+                ValType::Literal(TextForgeParamTypes::Bool(value)) => {
+                    Argument::Text(crate::parser::params::bool_expression(*value))
+                }
                 ValType::Literal(TextForgeParamTypes::Usize(number)) => {
                     Argument::Number(u64::try_from(*number).map_err(|error| {
                         TextForgeError::new(

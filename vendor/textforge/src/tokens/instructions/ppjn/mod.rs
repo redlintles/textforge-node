@@ -5,16 +5,13 @@ use std::{borrow::Cow, path::Path, sync::Arc};
 
 use crate::{
     context::{debug_trace::within, execution_context::GlobalExecutionContext},
+    errors::{TextForgeError, TextForgeErrorCode},
     parser::{
         joins::{self, JoinState, JoinedPipeline},
         params::TextForgeParamTypes,
     },
     tokens::InstructionMethods,
-    utils::{
-        apply::run_tokens,
-        errors::{TextForgeError, TextForgeErrorCode},
-        validations::check_vec_len,
-    },
+    utils::{apply::run_tokens, validations::check_vec_len},
 };
 
 /// `ppjn {pipeline};` — Run the pipeline in another file on the text.
@@ -50,7 +47,7 @@ use crate::{
 ///     .build()?;
 /// assert_eq!(processor.process_all(&id, "  hi  ")?, "> hi!");
 /// # std::fs::remove_dir_all(&directory).unwrap();
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 #[derive(Clone)]
 pub struct Ppjn {

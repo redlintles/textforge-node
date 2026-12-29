@@ -4,11 +4,11 @@
 pub(crate) mod rules;
 
 use crate::{
+    errors::TextForgeError,
     parser::{
         params::TextForgeParamTypes,
         resolve_var::{TokenWrapper, ValType},
     },
-    utils::errors::TextForgeError,
 };
 use rules::{
     BUILTIN_RULES, InstructionView, PARSE_RULES, ValidationContext, ValidationRule,

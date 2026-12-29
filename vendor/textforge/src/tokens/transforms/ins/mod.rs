@@ -8,8 +8,8 @@ use crate::parser::params::TextForgeParamTypes;
 
 use crate::utils::validations::check_vec_len;
 use crate::{
+    errors::{TextForgeError, TextForgeErrorCode},
     tokens::InstructionMethods,
-    utils::errors::{TextForgeError, TextForgeErrorCode},
 };
 /// `ins {index} {text};` — Insert `text` after the character at `index` (`0` inserts at the start).
 ///
@@ -118,12 +118,12 @@ pub(crate) fn insert_after_char<'a>(
                 TextForgeErrorCode::IndexOutOfRange(
                     format!(
                         "cannot insert after character {index}: the text has {} (insert after 0 to {}; the last appends)",
-                        crate::utils::errors::plural(input.chars().count(), "character"),
+                        crate::errors::plural(input.chars().count(), "character"),
                         input.chars().count()
                     ).into()
                 ),
                 instruction(),
-                crate::utils::errors::input_excerpt(&input)
+                crate::errors::input_excerpt(&input)
             )
         );
     }

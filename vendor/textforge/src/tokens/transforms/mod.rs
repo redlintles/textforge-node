@@ -115,6 +115,8 @@ pub mod slt;
 pub mod splc;
 /// `sslt {pattern} {index};` — Split by `pattern` and keep piece `index`.
 pub mod sslt;
+/// `tasc;` — Turn Latin letters with modifiers into ASCII letters and expand Latin ligatures.
+pub mod tasc;
 /// `tbs;` — Trim whitespace on both sides.
 pub mod tbs;
 /// `tla;` — Lowercase everything.

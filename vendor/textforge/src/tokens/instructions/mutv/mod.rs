@@ -3,10 +3,11 @@ use std::borrow::Cow;
 use crate::{
     context::builtins::{CurrentText, VarReader, check_definable},
     context::execution_context::{GlobalContextMethods, GlobalExecutionContext, VarValues},
+    errors::TextForgeError,
     parse_args,
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    utils::validations::check_vec_len,
 };
 
 #[cfg(feature = "test_access")]
@@ -45,6 +46,9 @@ impl InstructionMethods for Mutv {
     fn supports_preparation(&self) -> bool {
         true
     }
+    fn typed_value_param(&self) -> Option<usize> {
+        Some(1)
+    }
     fn get_string_repr(&self) -> &'static str {
         "mutv"
     }
@@ -59,7 +63,7 @@ impl InstructionMethods for Mutv {
         context: Option<&mut GlobalExecutionContext>,
     ) -> Result<Cow<'a, str>, TextForgeError> {
         let context = context
-            .ok_or_else(|| crate::utils::errors::context_required("mutv", "change the variable"))?;
+            .ok_or_else(|| crate::errors::context_required("mutv", "change the variable"))?;
         let value = match &self.val_value {
             TextForgeParamTypes::VarRef(name) => VarReader::new(context, CurrentText::Str(&input))
                 .value(name)?
@@ -77,7 +81,7 @@ impl InstructionMethods for Mutv {
     fn set_params(
         &mut self,
         params: &[crate::parser::params::TextForgeParamTypes],
-    ) -> Result<(), crate::utils::errors::TextForgeError> {
+    ) -> Result<(), crate::errors::TextForgeError> {
         check_vec_len(params, 2, "mutv", "")?;
 
         self.val_name = parse_args!(params, 0, String, "name");

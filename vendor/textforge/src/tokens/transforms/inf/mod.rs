@@ -6,9 +6,10 @@ use std::borrow::Cow;
 use crate::{
     api::processor::file_io::{read_utf8_file, resolve_path},
     context::execution_context::GlobalExecutionContext,
+    errors::TextForgeError,
     parser::params::TextForgeParamTypes,
     tokens::{InstructionMethods, transforms::ins::insert_after_char},
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    utils::validations::check_vec_len,
 };
 
 /// `inf {index} {file};` — Insert the contents of `file` after the character at `index` (`0` inserts at the start).

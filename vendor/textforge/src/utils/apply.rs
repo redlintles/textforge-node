@@ -1,10 +1,10 @@
 use std::borrow::Cow;
 
 #[allow(deprecated)]
-use crate::utils::errors::ErrorManager;
+use crate::errors::ErrorManager;
 use crate::{
-    context::execution_context::GlobalExecutionContext, parser::resolve_var::TokenWrapper,
-    utils::errors::TextForgeError,
+    context::execution_context::GlobalExecutionContext, errors::TextForgeError,
+    parser::resolve_var::TokenWrapper,
 };
 
 /// Applies `token` to `input` and records its error in `error_manager`.

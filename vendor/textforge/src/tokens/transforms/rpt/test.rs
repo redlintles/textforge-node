@@ -2,9 +2,9 @@
 #[cfg(test)]
 mod tests {
     use crate::context::execution_context::GlobalExecutionContext;
+    use crate::errors::TextForgeErrorCode;
     use crate::parser::params::TextForgeParamTypes;
     use crate::tokens::{InstructionMethods, transforms::rpt::Rpt};
-    use crate::utils::errors::TextForgeErrorCode;
 
     #[test]
     fn rejects_output_size_overflow_without_panicking() {

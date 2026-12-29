@@ -447,9 +447,9 @@ dependencies = [
 
 [[package]]
 name = "textforge"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a95b74d298960e356cda01029ab91c9505658c37f8b94fd6182a5d3fa2ea4ee"
+checksum = "6396094d89b86819b0354d19d3210f9fb5c306abc1c8628e5c741033ecde7347"
 dependencies = [
  "clap",
  "colored",

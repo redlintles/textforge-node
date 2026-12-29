@@ -5,13 +5,13 @@ use crate::{
         conditional_builder::ConditionalBuilderEach,
         processor::{TextForgeProcessor, TextForgeProcessorMethods},
     },
+    errors::TextForgeErrorCode,
     parser::resolve_var::{TokenWrapper, ValType},
     tokens::{
         InstructionMethods,
         instructions::{blk::Blk, ifdc::Ifdc},
         transforms::atb::Atb,
     },
-    utils::errors::TextForgeErrorCode,
 };
 
 fn leaf() -> TokenWrapper {
@@ -156,7 +156,7 @@ fn closure_error_does_not_append_partial_children() {
     let mut builder = processor.create_pipeline();
     let result = builder.block_assoc("outer", |b| {
         b.add_to_beginning("discard")?;
-        Err(crate::utils::errors::TextForgeError::new(
+        Err(crate::errors::TextForgeError::new(
             TextForgeErrorCode::ValidationError("closure failed".into()),
             "test",
             "",
@@ -278,7 +278,7 @@ fn failed_conditional_group_does_not_partially_mutate_block() {
     builder.add_to_beginning("keep").unwrap();
     let error = builder.if_do_contains_each("x", |body| {
         body.add_to_beginning("discard")?;
-        Err(crate::utils::errors::TextForgeError::new(
+        Err(crate::errors::TextForgeError::new(
             TextForgeErrorCode::ValidationError("closure failed".into()),
             "test",
             "",
@@ -295,7 +295,7 @@ fn root_group_closure_failure_preserves_previous_tree() {
     builder.add_to_beginning("keep").unwrap();
     let result = builder.if_do_contains_each("x", |body| {
         body.add_to_beginning("discard")?;
-        Err(crate::utils::errors::TextForgeError::new(
+        Err(crate::errors::TextForgeError::new(
             TextForgeErrorCode::ValidationError("closure failed".into()),
             "test",
             "",

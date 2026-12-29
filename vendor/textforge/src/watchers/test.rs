@@ -432,3 +432,53 @@ fn end_halts_pipelines_running_with_watchers() {
     assert_eq!(output, "A<");
     assert_eq!(output, processor.process_all(&id, "<").unwrap());
 }
+
+/// Before 0.5.0, `txf --watch` and `Observers::set_builtin` registered the
+/// built-ins inside closures, so each counting metric scanned the text again.
+#[test]
+fn builtins_registered_by_name_share_the_statistics_pass() {
+    let mut list = WatcherList::new();
+    for (name, _) in default_watchers::BUILTINS {
+        list.set_builtin_watcher(*name, name).unwrap();
+        list.schedule_watcher(name, ExecutionWindows::All).unwrap();
+    }
+    let shared: Vec<_> = list
+        .schedule
+        .iter()
+        .filter(|entry| entry.metric.is_some())
+        .map(|entry| entry.name.to_string())
+        .collect();
+    for name in [
+        "alpha_count",
+        "char_delta",
+        "current_len_chars",
+        "digit_count",
+        "line_count",
+        "lowercase_count",
+        "uppercase_count",
+        "whitespace_count",
+        "word_count",
+        "word_count_delta",
+    ] {
+        assert!(shared.iter().any(|shared| shared == name), "{name}");
+    }
+    // Values are the functions' own.
+    let context = ctx("ab", "Ab 1\rc ٣", None, "n");
+    list.run_watchers(context.clone()).unwrap();
+    for (name, function) in default_watchers::BUILTINS {
+        assert_eq!(list.result[0][*name], function(context.clone()), "{name}");
+    }
+    assert!(list.set_builtin_watcher("x", "nope").is_err());
+}
+
+#[test]
+fn watcher_names_may_be_owned() {
+    let mut list = WatcherList::new();
+    let name = String::from("dynamic");
+    list.set_watcher(name.clone(), |ctx: WatcherContext| {
+        ctx.current.len().to_string()
+    });
+    list.schedule_watcher(&name, ExecutionWindows::All).unwrap();
+    list.run_watchers(ctx("", "abc", None, "n")).unwrap();
+    assert_eq!(list.result[0]["dynamic"], "3");
+}

@@ -7,7 +7,7 @@ use std::{
 
 use colored::Colorize;
 
-use crate::{
+use super::{
     catalog::Entry,
     engine::Engine,
     game::{RatedGame, lookup},
@@ -318,7 +318,7 @@ fn what<W: Write>(rated: &RatedGame, name: Option<&str>, out: &mut W) -> io::Res
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::Game;
+    use crate::txfg::game::Game;
 
     struct FixedClock(Duration);
 
@@ -330,7 +330,7 @@ mod tests {
     }
 
     fn intro() -> RatedGame {
-        let json = include_str!("games/02-textforge-introduction.json");
+        let json = include_str!("../../games/02-textforge-introduction.json");
         Game::parse(json).unwrap().validate(&Engine::new()).unwrap()
     }
 

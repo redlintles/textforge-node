@@ -22,7 +22,7 @@
 //!     .build()?;
 //!
 //! assert_eq!(processor.process_all(&id, "  hello world  ")?, "HELLO RUST");
-//! # Ok::<(), textforge::utils::errors::TextForgeError>(())
+//! # Ok::<(), textforge::errors::TextForgeError>(())
 //! ```
 //!
 //! The same pipeline as a `.textforge` file, one instruction per line:
@@ -37,7 +37,7 @@
 //! let id = processor.get_pipeline_from_file(&path)?;
 //! assert_eq!(processor.process_all(&id, "  hello world  ")?, "HELLO RUST");
 //! # std::fs::remove_file(&path).unwrap();
-//! # Ok::<(), textforge::utils::errors::TextForgeError>(())
+//! # Ok::<(), textforge::errors::TextForgeError>(())
 //! ```
 //!
 //! ## Where to start
@@ -49,7 +49,7 @@
 //! | Look up what an instruction does | [`tokens`]: every mnemonic with its struct and syntax |
 //! | Tune memory use and safety limits | [`ExecutionProfile`](api::ExecutionProfile) and [`Limits`](api::Limits) |
 //! | Write a binding for another language | [`api::portable`] |
-//! | Handle errors | [`TextForgeError`](utils::errors::TextForgeError) and [`TextForgeErrorCode`](utils::errors::TextForgeErrorCode) |
+//! | Handle errors | [`TextForgeError`](errors::TextForgeError) and [`TextForgeErrorCode`](errors::TextForgeErrorCode) |
 //! | Write your own instruction | [`InstructionMethods`](tokens::InstructionMethods) |
 //!
 //! ## Concepts
@@ -121,8 +121,12 @@ pub mod parser;
 // Public
 
 pub mod api;
+pub mod errors;
 pub mod tokens;
 pub mod utils;
+
+#[doc(hidden)]
+pub mod eval;
 
 // Bytecode
 #[cfg(feature = "bytecode")]
@@ -130,3 +134,12 @@ pub mod bytecode;
 
 #[cfg(feature = "watchers")]
 pub mod watchers;
+
+// The `txf` program's helpers
+#[cfg(feature = "cli")]
+pub mod cli;
+
+// The `txfg` game, without its command line
+#[cfg(feature = "game")]
+#[doc(hidden)]
+pub mod txfg;

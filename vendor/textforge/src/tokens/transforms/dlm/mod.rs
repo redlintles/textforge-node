@@ -1,8 +1,9 @@
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::TextForgeError,
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
-    utils::{errors::TextForgeError, lines::invalid, validations::check_vec_len},
+    utils::{lines::invalid, validations::check_vec_len},
 };
 use std::borrow::Cow;
 
@@ -71,7 +72,7 @@ impl InstructionMethods for Dlm {
             Ok(regex) => Some(regex),
             Err(_) if pattern.contains("{{") || pattern.contains("[[") => None,
             Err(error) => {
-                return Err(crate::utils::errors::regex_error("dlm", &pattern, error));
+                return Err(crate::errors::regex_error("dlm", &pattern, error));
             }
         };
         self.pattern = pattern;

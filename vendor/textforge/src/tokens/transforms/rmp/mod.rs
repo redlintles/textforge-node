@@ -3,11 +3,9 @@ use std::borrow::Cow;
 use regex::Regex;
 
 use crate::{
-    context::execution_context::GlobalExecutionContext,
-    parse_args,
-    parser::params::TextForgeParamTypes,
-    tokens::InstructionMethods,
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    context::execution_context::GlobalExecutionContext, errors::TextForgeError, parse_args,
+    parser::params::TextForgeParamTypes, tokens::InstructionMethods,
+    utils::validations::check_vec_len,
 };
 
 #[cfg(feature = "test_access")]
@@ -83,7 +81,7 @@ impl InstructionMethods for Rmp {
         let pattern_payload = parse_args!(params, 0, String, "pattern");
 
         self.pattern = Regex::new(&pattern_payload)
-            .map_err(|error| crate::utils::errors::regex_error("rmp", &pattern_payload, error))?;
+            .map_err(|error| crate::errors::regex_error("rmp", &pattern_payload, error))?;
 
         self.params = vec![self.pattern.to_string().into()];
         Ok(())

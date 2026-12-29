@@ -1,10 +1,10 @@
 use crate::api::{TextForgeBlockMethods, TextForgeConditionalMethods};
 use crate::api::{TextForgeBuilderMethods, processor::TextForgeProcessor};
+use crate::errors::TextForgeError;
 use crate::tokens::{
     InstructionMethods,
     transforms::{dls::Dls, tbs::Tbs, tua::Tua, uniqln::Uniqln},
 };
-use crate::utils::errors::TextForgeError;
 
 pub fn build_all_tokens_pipeline_safe(
     processor: &mut TextForgeProcessor,
@@ -14,7 +14,7 @@ pub fn build_all_tokens_pipeline_safe(
         std::env::temp_dir().join(format!("textforge-safe-pipeline-{}", std::process::id()));
     let io = |error: std::io::Error| {
         TextForgeError::new(
-            crate::utils::errors::TextForgeErrorCode::FileWritingError(error.to_string().into()),
+            crate::errors::TextForgeErrorCode::FileWritingError(error.to_string().into()),
             "build_all_tokens_pipeline_safe",
             files.display().to_string(),
         )
@@ -31,6 +31,7 @@ pub fn build_all_tokens_pipeline_safe(
     let id = processor
         .create_pipeline()
         .normalize_unicode("nfc")?
+        .to_ascii()?
         .add_replace_rule("safe", "NEVER_MATCH_SENTINEL", "replacement")?
         .execute_replace_map("safe")?
         // ========== PHASE 0: a large, predictable base ==========

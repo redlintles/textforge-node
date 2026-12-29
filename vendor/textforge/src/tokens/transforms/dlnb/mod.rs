@@ -1,9 +1,9 @@
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::TextForgeError,
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
     utils::{
-        errors::TextForgeError,
         lines::{check_line, lines},
         validations::check_vec_len,
     },

@@ -3,10 +3,10 @@
 #[cfg(test)]
 mod tests {
     use crate::context::execution_context::GlobalExecutionContext;
+    use crate::errors::TextForgeErrorCode;
     use crate::parser::resolve_var::TokenWrapper;
     use crate::tokens::InstructionMethods;
     use crate::tokens::instructions::ifdc::Ifdc;
-    use crate::utils::errors::TextForgeErrorCode;
 
     #[test]
     fn to_textforge_line_ok() {

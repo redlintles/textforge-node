@@ -10,12 +10,12 @@ mod tests {
     use crate::context::execution_context::{
         GlobalContextMethods, GlobalExecutionContext, VarEntry, VarValues,
     };
+    use crate::errors::TextForgeErrorCode;
+    use crate::eval::expr::build_eval_context;
     use crate::parser::params::TextForgeParamTypes;
     use crate::parser::resolve_var::TokenWrapper;
     use crate::tokens::InstructionMethods;
     use crate::tokens::instructions::eval::{Eval, value_to_plain_string};
-    use crate::utils::errors::TextForgeErrorCode;
-    use crate::utils::expr::build_eval_context;
 
     // ============================
     // Basic instruction contract
@@ -505,9 +505,10 @@ mod tests {
         .unwrap();
 
         let err = t.transform("input".into(), Some(&mut ctx)).unwrap_err();
+        // A type error has its own code since 0.5.0 (InvalidExprError before).
         assert!(matches!(
             err.error_code,
-            TextForgeErrorCode::InvalidExprError(_)
+            TextForgeErrorCode::IncompatibleTypeError(_)
         ));
     }
 }

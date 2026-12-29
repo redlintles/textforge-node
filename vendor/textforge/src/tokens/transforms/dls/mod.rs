@@ -5,11 +5,9 @@ use std::borrow::Cow;
 
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::TextForgeError,
     tokens::InstructionMethods,
-    utils::{
-        errors::TextForgeError,
-        validations::{check_index_against_input, check_vec_len},
-    },
+    utils::validations::{check_index_against_input, check_vec_len},
 };
 
 use crate::parser::params::TextForgeParamTypes;
@@ -69,16 +67,16 @@ impl InstructionMethods for Dls {
         check_index_against_input(self.index, &input)?;
         let (start, ch) = input.char_indices().nth(self.index).ok_or_else(|| {
             TextForgeError::new(
-                crate::utils::errors::TextForgeErrorCode::IndexOutOfRange(
+                crate::errors::TextForgeErrorCode::IndexOutOfRange(
                     format!(
                         "character index {} is out of range: the text has {}",
                         self.index,
-                        crate::utils::errors::plural(input.chars().count(), "character")
+                        crate::errors::plural(input.chars().count(), "character")
                     )
                     .into(),
                 ),
                 "",
-                crate::utils::errors::input_excerpt(&input),
+                crate::errors::input_excerpt(&input),
             )
         })?;
         Ok(crate::utils::allocation::replace(

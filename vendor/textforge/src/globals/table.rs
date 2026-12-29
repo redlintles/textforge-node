@@ -5,8 +5,8 @@ use std::{
 };
 
 use crate::{
+    errors::{TextForgeError, TextForgeErrorCode},
     tokens::InstructionMethods,
-    utils::errors::{TextForgeError, TextForgeErrorCode},
 };
 
 use crate::tokens::{instructions::*, transforms::*};
@@ -538,6 +538,7 @@ define_token_table! {
         ]),
         ("rmape", 0x40, || TokenRef::Shared(Arc::new(rmape::Rmape::default())), [SyntaxDef::req(SyntaxToken::String)]),
         ("unorm", 0x41, || TokenRef::Shared(Arc::new(unorm::Unorm::default())), [SyntaxDef::req(SyntaxToken::String)]),
+        ("tasc", 0x5b, || TokenRef::Shared(Arc::new(tasc::Tasc::default())), []),
         ("end", 0x3e, || TokenRef::Shared(Arc::new(end::End::default())), []),
         ("apl", 0x42, || TokenRef::Shared(Arc::new(apl::Apl::default())), [SyntaxDef::req(SyntaxToken::String)]),
         ("dln", 0x43, || TokenRef::Shared(Arc::new(dln::Dln::default())), [SyntaxDef::req(SyntaxToken::Usize)]),

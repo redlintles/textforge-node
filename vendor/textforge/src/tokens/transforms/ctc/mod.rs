@@ -4,7 +4,7 @@ pub mod test;
 use std::borrow::Cow;
 
 use crate::context::execution_context::GlobalExecutionContext;
-use crate::utils::errors::TextForgeError;
+use crate::errors::TextForgeError;
 use crate::utils::validations::check_vec_len;
 use crate::{tokens::InstructionMethods, utils::validations::check_chunk_bound_indexes};
 

@@ -1,7 +1,7 @@
 //! Shared logical-line scanning. Empty text has zero lines; a final terminator
 //! belongs to the preceding line. CRLF is atomic. Unicode line separators are
 //! recognized without splitting UTF-8 code points.
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 
 pub(crate) fn is_break(c: char) -> bool {
     matches!(
@@ -62,7 +62,7 @@ pub(crate) fn invalid(name: &'static str, message: &str, input: &str) -> TextFor
     TextForgeError::new(
         TextForgeErrorCode::InvalidParameters(message.to_owned().into()),
         name,
-        crate::utils::errors::input_excerpt(input),
+        crate::errors::input_excerpt(input),
     )
 }
 
@@ -81,14 +81,14 @@ pub(crate) fn check_line(
                     0 => format!("line {line} does not exist: the text is empty"),
                     _ => format!(
                         "line {line} does not exist: the text has {} (valid lines 0 to {})",
-                        crate::utils::errors::plural(count, "line"),
+                        crate::errors::plural(count, "line"),
                         count - 1
                     ),
                 }
                 .into(),
             ),
             name,
-            crate::utils::errors::input_excerpt(input),
+            crate::errors::input_excerpt(input),
         ));
     }
     Ok(())

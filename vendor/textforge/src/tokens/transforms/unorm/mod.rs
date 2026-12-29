@@ -6,12 +6,10 @@ use unicode_normalization::{
 
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::{TextForgeError, TextForgeErrorCode},
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
-    utils::{
-        errors::{TextForgeError, TextForgeErrorCode},
-        validations::check_vec_len,
-    },
+    utils::validations::check_vec_len,
 };
 
 /// `unorm {mode};` — Normalize Unicode to `nfc`, `nfd`, `nfkc` or `nfkd`.

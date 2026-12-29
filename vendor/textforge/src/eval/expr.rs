@@ -11,14 +11,12 @@ use crate::{
         execution_context::{GlobalExecutionContext, VarEntry, VarValues},
         static_context::GlobalFunctions,
     },
-    parser::params::TextForgeParamTypes,
-    utils::{
-        errors::{
-            TextForgeError,
-            TextForgeErrorCode::{self, InvalidExprError},
-        },
-        regexes::INTERP_RE,
+    errors::{
+        TextForgeError,
+        TextForgeErrorCode::{self, InvalidExprError},
     },
+    parser::params::TextForgeParamTypes,
+    utils::regexes::INTERP_RE,
 };
 
 /// Builds a snapshot evalexpr context from the current variable table, so
@@ -64,8 +62,10 @@ fn set_eval_value(
     })
 }
 
-/// A variable as an evalexpr value: integers when the text parses as one,
-/// `None` for token variables.
+/// A variable as an evalexpr value: an integer when the text parses as one,
+/// a boolean when the variable holds one (stored from a condition such as
+/// `[[ a > 1 ]]` or a predicate such as `<<has "x">>`; the text `true` stays
+/// text), text otherwise; `None` for token variables.
 fn to_eval_value(value: &VarValues) -> Option<Value> {
     Some(match value {
         VarValues::Usize(n) => Value::from_int(*n as i64),
@@ -73,6 +73,7 @@ fn to_eval_value(value: &VarValues) -> Option<Value> {
             Ok(i) => Value::from_int(i),
             Err(_) => Value::from(s.clone()),
         },
+        VarValues::Bool(b) => Value::Boolean(*b),
         VarValues::Token(_) => return None,
     })
 }
@@ -122,7 +123,19 @@ impl Context for ReadContext<'_> {
 /// parameters are kept as text when parsed and become a number only after
 /// interpolation at execution time.
 pub(crate) fn is_numeric_template(text: &str) -> bool {
-    text.contains("[[") || text.contains("{{")
+    text.contains("[[") || text.contains("{{") || text.contains("<<")
+}
+
+/// Whether `text` holds a delimiter that interpolation looks at: `{{ }}`,
+/// `[[ ]]` or `<< >>`, complete, stray or escaped. Text without one is used
+/// as it is.
+///
+/// One pass over the bytes instead of one substring search per marker: this
+/// runs for every text parameter of every instruction loaded.
+pub(crate) fn has_markers(text: &str) -> bool {
+    text.as_bytes().windows(2).any(|pair| {
+        pair[0] == pair[1] && matches!(pair[0], b'{' | b'}' | b'[' | b']' | b'<' | b'>')
+    })
 }
 
 /// Whether the content between `[[` and `]]` is plain text rather than an
@@ -191,7 +204,25 @@ fn describe_type(kind: &evalexpr::ValueType) -> &'static str {
 }
 
 /// Note added where a type mismatch may come from a variable that is text.
-const TYPES_NOTE: &str = "TextForge values are integers and text; a variable whose value is not an integer (`2.5`, `true`) is text";
+const TYPES_NOTE: &str = "TextForge values are integers, text and booleans; a variable holding text that is not an integer (`2.5`, `yes`, also the text `true` that `var x true` stores) is text, while `[[1 < 2]]` and `<<has \"x\">>` give booleans";
+
+/// The error code of an evalexpr error: a value of the wrong type (text added
+/// to a number, a boolean where a number is needed) is an
+/// `IncompatibleTypeError`, anything else an `InvalidExprError`. Up to 0.4.0
+/// type errors were `InvalidExprError` too.
+pub(crate) fn eval_error_code(error: &evalexpr::EvalexprError) -> TextForgeErrorCode {
+    use evalexpr::EvalexprError as E;
+    let message = Cow::from(describe_eval_error(error));
+    match error {
+        E::WrongTypeCombination { .. }
+        | E::ExpectedInt { .. }
+        | E::ExpectedNumber { .. }
+        | E::ExpectedString { .. }
+        | E::ExpectedNumberOrString { .. }
+        | E::ExpectedBoolean { .. } => TextForgeErrorCode::IncompatibleTypeError(message),
+        _ => TextForgeErrorCode::InvalidExprError(message),
+    }
+}
 
 /// An evalexpr error in TextForge's terms. Up to 0.3.1 evalexpr's own message
 /// was shown ("The operator Add was called with a wrong combination of types:
@@ -256,23 +287,20 @@ pub(crate) fn describe_eval_error(error: &evalexpr::EvalexprError) -> String {
     }
 }
 
-/// The result of a whole expression must be a TextForge value: an integer or
-/// text. Decimal numbers, booleans, tuples and empty results are errors; up to
-/// 0.3.1 they became text (`[[7 / 2.0]]` gave `3.5`, `[[1 < 2]]` gave `true`),
-/// although TextForge has neither floats nor booleans. Comparisons and decimal
-/// numbers may still appear inside an expression, for example in `if(…)`.
+/// The result of a whole expression must be a TextForge value: an integer,
+/// text or a boolean (written as `true` or `false`). Decimal numbers, tuples
+/// and empty results are errors; up to 0.3.1 they became text (`[[7 / 2.0]]`
+/// gave `3.5`). From 0.3.2 to 0.4.0 booleans were errors as well (`[[1 < 2]]`).
+/// Decimal numbers may still appear inside an expression.
 pub(crate) fn check_result(value: Value, expression: &str) -> Result<Value, TextForgeError> {
     let hint = match &value {
-        Value::Int(_) | Value::String(_) => return Ok(value),
+        Value::Int(_) | Value::String(_) | Value::Boolean(_) => return Ok(value),
         Value::Float(_) => "; use integers, for example `7 / 2` gives 3",
-        Value::Boolean(_) => {
-            "; to choose a value from a condition, write `if(a > 1, \"yes\", \"no\")`"
-        }
         Value::Tuple(_) | Value::Empty => "",
     };
     Err(TextForgeError::new(
         InvalidExprError(Cow::from(format!(
-            "the expression gives {}, but TextForge values are integers and text{hint}",
+            "the expression gives {}, but TextForge values are integers, text and booleans{hint}",
             describe_value(&value)
         ))),
         "",
@@ -335,8 +363,19 @@ pub(crate) fn interpolate_with(input: &str, reader: &VarReader) -> Result<String
         && !input.contains("}}")
         && !input.contains("[[")
         && !input.contains("]]")
+        && !input.contains("<<")
+        && !input.contains(">>")
     {
         return Ok(input.to_string());
+    }
+    // Function calls nest (`<<getck 0 <<findpt ",">>>>`), which the regex
+    // below cannot follow: such text goes through the template parser, whose
+    // results for the other markers are the same (`template/tests.rs`).
+    if input.contains("<<") || input.contains(">>") {
+        return match crate::eval::template::Template::parse(input) {
+            Some(template) => template.render(reader),
+            None => Ok(input.to_string()),
+        };
     }
 
     let mut out = String::with_capacity(input.len());
@@ -405,9 +444,12 @@ pub(crate) fn evaluate_with(
     reader: &VarReader,
     stage: &'static str,
 ) -> Result<Value, TextForgeError> {
+    if expression.contains("<<") {
+        return crate::eval::template::CompiledExpr::new(expression).evaluate(reader, stage);
+    }
     let invalid = |e: evalexpr::EvalexprError| {
         TextForgeError::new(
-            TextForgeErrorCode::InvalidExprError(Cow::from(describe_eval_error(&e))),
+            eval_error_code(&e),
             Cow::from(stage),
             Cow::from(expression.to_string()),
         )
@@ -415,25 +457,28 @@ pub(crate) fn evaluate_with(
     let tree =
         evalexpr::build_operator_tree::<DefaultNumericTypes>(&expand_string_escapes(expression))
             .map_err(invalid)?;
-    evaluate_tree(&tree, expression, reader, stage)
+    evaluate_tree(&tree, expression, reader, stage, Vec::new())
 }
 
 /// Evaluate an already built operator tree; errors carry `expression`.
-pub(crate) fn evaluate_tree(
-    tree: &evalexpr::Node<DefaultNumericTypes>,
+/// `bound` holds values the tree reads by name before any variable: the
+/// results of the function calls of the expression.
+pub(crate) fn evaluate_tree<'f>(
+    tree: &'f evalexpr::Node<DefaultNumericTypes>,
     expression: &str,
-    reader: &VarReader,
+    reader: &'f VarReader,
     stage: &'static str,
+    bound: Vec<(&'f str, Value)>,
 ) -> Result<Value, TextForgeError> {
     let invalid = |e: evalexpr::EvalexprError| {
         TextForgeError::new(
-            TextForgeErrorCode::InvalidExprError(Cow::from(describe_eval_error(&e))),
+            eval_error_code(&e),
             Cow::from(stage),
             Cow::from(expression.to_string()),
         )
     };
     let mut eval_ctx = ReadContext {
-        values: Vec::new(),
+        values: bound,
         functions: reader.context().static_context().functions(),
     };
     for name in tree.iter_read_variable_identifiers() {

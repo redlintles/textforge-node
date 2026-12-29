@@ -10,7 +10,7 @@ use crate::parser::params::TextForgeParamTypes;
 use crate::tokens::InstructionMethods;
 use crate::utils::validations::check_vec_len;
 
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 
 /// `sslt {pattern} {index};` — Split by `pattern` and keep piece `index`.
 ///
@@ -41,8 +41,8 @@ impl Sslt {
     ///
     /// Fails if `pattern` is not a valid regular expression.
     pub fn new(pattern: &str, index: usize) -> Result<Self, TextForgeError> {
-        let pattern = Regex::new(pattern)
-            .map_err(|e| crate::utils::errors::regex_error("sslt", pattern, e))?;
+        let pattern =
+            Regex::new(pattern).map_err(|e| crate::errors::regex_error("sslt", pattern, e))?;
         Ok(Sslt {
             index,
             params: vec![pattern.to_string().into(), index.into()],
@@ -88,15 +88,12 @@ impl InstructionMethods for Sslt {
                             "piece {} does not exist: splitting by `{}` gives {}",
                             self.index,
                             self.pattern.as_str(),
-                            crate::utils::errors::plural(
-                                self.pattern.split(&input).count(),
-                                "piece"
-                            )
+                            crate::errors::plural(self.pattern.split(&input).count(), "piece")
                         )
                         .into(),
                     ),
                     "",
-                    crate::utils::errors::input_excerpt(&input),
+                    crate::errors::input_excerpt(&input),
                 )
             })?;
         let start = result.as_ptr() as usize - input.as_ptr() as usize;
@@ -115,7 +112,7 @@ impl InstructionMethods for Sslt {
         let pattern_payload = parse_args!(params, 0, String, "pattern");
 
         self.pattern = Regex::new(&pattern_payload)
-            .map_err(|error| crate::utils::errors::regex_error("sslt", &pattern_payload, error))?;
+            .map_err(|error| crate::errors::regex_error("sslt", &pattern_payload, error))?;
 
         self.index = parse_args!(params, 1, Usize, "index");
 

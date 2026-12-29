@@ -8,7 +8,7 @@ use crate::parser::params::TextForgeParamTypes;
 use crate::tokens::InstructionMethods;
 use crate::utils::validations::{check_index_against_input, check_vec_len};
 
-use crate::utils::errors::TextForgeError;
+use crate::errors::TextForgeError;
 
 /// `dla {index};` — Delete every character after `index`.
 /// Delete all characters after `index` in the specified `input`

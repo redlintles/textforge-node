@@ -5,13 +5,12 @@ use crate::{
     context::execution_context::{
         GlobalContextMethods, GlobalExecutionContext, VarEntry, VarValues,
     },
+    errors::TextForgeError,
+    eval::{expr::value_to_plain_string, template::CompiledExpr},
     parse_args,
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
-    utils::{
-        errors::TextForgeError, expr::value_to_plain_string, template::CompiledExpr,
-        validations::check_vec_len,
-    },
+    utils::validations::check_vec_len,
 };
 
 #[cfg(feature = "test_access")]
@@ -52,9 +51,8 @@ impl InstructionMethods for Eval {
         input: Cow<'a, str>,
         context: Option<&mut GlobalExecutionContext>,
     ) -> Result<Cow<'a, str>, TextForgeError> {
-        let context = context.ok_or_else(|| {
-            crate::utils::errors::context_required("eval", "read and store variables")
-        })?;
+        let context = context
+            .ok_or_else(|| crate::errors::context_required("eval", "read and store variables"))?;
 
         let reader = VarReader::new(context, CurrentText::Str(&input));
         let result = match &self.compiled {
@@ -65,7 +63,7 @@ impl InstructionMethods for Eval {
         match context.get_mut_var(&self.target) {
             Ok(var_mut) => {
                 if var_mut.mutable {
-                    var_mut.value = VarValues::String(value_to_plain_string(&result));
+                    var_mut.value = stored(&result);
                 }
             }
             Err(e) => {
@@ -73,7 +71,7 @@ impl InstructionMethods for Eval {
                     context.add_var(
                         &self.target,
                         VarEntry {
-                            value: VarValues::String(value_to_plain_string(&result)),
+                            value: stored(&result),
                             mutable: true,
                         },
                     )?;
@@ -108,5 +106,13 @@ impl InstructionMethods for Eval {
             ]
         );
         Ok(result)
+    }
+}
+
+/// What `eval` stores: a boolean as a boolean, anything else as its text.
+fn stored(result: &evalexpr::Value) -> VarValues {
+    match result {
+        evalexpr::Value::Boolean(value) => VarValues::Bool(*value),
+        other => VarValues::String(value_to_plain_string(other)),
     }
 }

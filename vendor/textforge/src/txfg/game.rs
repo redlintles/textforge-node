@@ -4,7 +4,7 @@ use std::{collections::BTreeSet, fmt, fs, path::Path};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{
+use super::{
     catalog::{CATALOG, Entry},
     engine::Engine,
     syntax::{Word, split_words},

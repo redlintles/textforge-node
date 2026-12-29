@@ -8,22 +8,25 @@ use std::{
     sync::{Arc, LazyLock},
 };
 
-/// Registry of global functions available to `[[ ]]` expressions.
+/// The functions a pipeline can call: `<<name arguments>>` in a parameter
+/// or inside `[[ ]]` (`docs/functions.md`), plus `len(text)` in the
+/// evalexpr form `name(argument)` inside `[[ ]]`.
 ///
-/// Empty in this version: it exists so that functions can later be added to
-/// expression evaluation (`utils::expr`) without changing the execution engine.
-/// There is no public way to register functions yet.
-///
-/// Expressions see the registered functions in addition to evalexpr's own:
+/// The registry is fixed: there is no public way to register functions.
+/// Functions are pure: they read only their arguments and the text the
+/// running instruction receives, never the clock, the environment or files.
 ///
 /// ```
 /// use textforge::api::TextForgeBuilderMethods;
 /// use textforge::api::processor::{TextForgeProcessor, TextForgeProcessorMethods};
 ///
 /// let mut processor = TextForgeProcessor::new();
-/// let id = processor.create_pipeline().add_to_end("[[max(2, 7)]]")?.build()?;
-/// assert_eq!(processor.process_all(&id, "max: ")?, "max: 7");
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// let id = processor
+///     .create_pipeline()
+///     .add_to_end(" [[max(2, 7)]] <<words>>")?
+///     .build()?;
+/// assert_eq!(processor.process_all(&id, "max: ")?, "max:  7 1");
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 #[derive(Debug, Default, Clone)]
 pub struct GlobalFunctions {
@@ -31,10 +34,23 @@ pub struct GlobalFunctions {
 }
 
 impl GlobalFunctions {
-    /// Whether no function is registered (always true in this version; the
-    /// core's own `len` is not a registered function).
+    /// Whether no function is registered (never: the built-in functions are
+    /// always there).
     pub fn is_empty(&self) -> bool {
-        true
+        crate::eval::functions::FUNCTIONS.is_empty()
+    }
+
+    /// The names of the functions `<<name …>>` can call.
+    pub fn names(&self) -> impl Iterator<Item = &'static str> {
+        crate::eval::functions::FUNCTIONS
+            .iter()
+            .map(|function| function.name())
+    }
+
+    /// How a call to `name` is written (`getck <start> <end>`), or `None` when
+    /// there is no such function.
+    pub fn signature(&self, name: &str) -> Option<&'static str> {
+        crate::eval::functions::find(name).map(|function| function.signature())
     }
 
     /// Call the function `identifier`, or `None` when TextForge does not
@@ -72,7 +88,7 @@ impl GlobalFunctions {
 /// let id = processor.create_pipeline().add_to_end("{{__PIPELINE_NAME__}}")?.build()?;
 /// processor.set_pipeline_name(&id, "report")?;
 /// assert_eq!(processor.process_all(&id, "name: ")?, "name: report");
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 #[derive(Debug, Clone)]
 pub struct StaticContext {
@@ -147,6 +163,6 @@ mod tests {
         assert_eq!(context.pipeline_name(), "");
         assert_eq!(context.input_file(), None);
         assert_eq!(context.textforge_version(), env!("CARGO_PKG_VERSION"));
-        assert!(context.functions().is_empty());
+        assert!(!context.functions().is_empty());
     }
 }

@@ -9,7 +9,7 @@ use crate::{
     utils::validations::{check_index_against_words, check_vec_len},
 };
 
-use crate::utils::errors::TextForgeError;
+use crate::errors::TextForgeError;
 
 use crate::parser::params::TextForgeParamTypes;
 

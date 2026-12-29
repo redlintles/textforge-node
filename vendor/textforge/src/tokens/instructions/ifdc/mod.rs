@@ -11,7 +11,7 @@ use crate::{
     tokens::InstructionMethods,
 };
 
-use crate::utils::errors::TextForgeError;
+use crate::errors::TextForgeError;
 
 use crate::parser::params::TextForgeParamTypes;
 

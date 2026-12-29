@@ -5,15 +5,15 @@ use crate::{
         builtins::{CurrentText, VarReader},
         execution_context::GlobalExecutionContext,
     },
+    errors::{ErrorParameter, TextForgeError, TextForgeErrorCode},
+    eval::{
+        expr::{has_markers, interpolate_with, is_numeric_template},
+        template::Template,
+    },
     globals::table::{QuerySource, QueryTarget, SyntaxDef, SyntaxToken, TOKEN_TABLE, TargetValue},
     parser::params::{MAX_DEPTH_ASSOC_PAYLOAD, TextForgeParamTypes},
     tokens::{InstructionMethods, instructions::null::Null},
-    utils::{
-        errors::{ErrorParameter, TextForgeError, TextForgeErrorCode},
-        expr::{interpolate_with, is_numeric_template},
-        regexes::VAR_REF_RE,
-        template::Template,
-    },
+    utils::regexes::VAR_REF_RE,
 };
 
 #[derive(Clone, Debug)]
@@ -147,6 +147,8 @@ struct CompiledParams {
     expected: Vec<SyntaxToken>,
     /// One entry per parameter; `Some` for a string holding delimiters.
     templates: Vec<Option<Template>>,
+    /// [`InstructionMethods::typed_value_param`], asked once.
+    typed: Option<usize>,
 }
 
 impl CompiledParams {
@@ -173,6 +175,7 @@ impl CompiledParams {
         Some(CompiledParams {
             expected,
             templates,
+            typed: token.typed_value_param(),
         })
     }
 }
@@ -262,9 +265,7 @@ impl TokenWrapper {
         }
         // Plain literals need no compilation (the common case at load time).
         let dynamic = self.params.iter().any(|parameter| match parameter {
-            ValType::Literal(TextForgeParamTypes::String(text)) => ["{{", "}}", "[[", "]]"]
-                .iter()
-                .any(|marker| text.contains(marker)),
+            ValType::Literal(TextForgeParamTypes::String(text)) => has_markers(text),
             ValType::Literal(_) => false,
             ValType::VarRef(_) => true,
         });
@@ -295,9 +296,7 @@ impl TokenWrapper {
             Some(compiled) => compiled.templates[index]
                 .as_ref()
                 .is_none_or(Template::is_constant),
-            None => !["{{", "}}", "[[", "]]"]
-                .iter()
-                .any(|marker| text.contains(marker)),
+            None => !has_markers(text),
         };
         if !self.token.supports_preparation()
             || !self
@@ -355,6 +354,26 @@ impl TokenWrapper {
     pub fn get_params(&self) -> &Vec<ValType> {
         &self.params
     }
+    /// The error the instruction gives when its parameters are set, if every
+    /// parameter is written literally (no variable, expression or call): an
+    /// invalid regex, an index that is not a number… Those errors otherwise
+    /// appear only when the instruction runs. `None` when the parameters are
+    /// valid or depend on the run. Used by pipeline validation.
+    pub(crate) fn literal_param_error(&self) -> Option<TextForgeError> {
+        let mut literals = Vec::with_capacity(self.params.len());
+        for parameter in &self.params {
+            match parameter {
+                ValType::Literal(TextForgeParamTypes::String(text)) if has_markers(text) => {
+                    return None;
+                }
+                ValType::Literal(literal) => literals.push(literal.clone()),
+                ValType::VarRef(_) => return None,
+            }
+        }
+        let mut token = self.token.clone();
+        token.set_params(&literals).err()
+    }
+
     /// Parameters, for loading joined pipelines in place (`parser::joins`).
     pub(crate) fn params_mut(&mut self) -> &mut [ValType] {
         &mut self.params
@@ -496,7 +515,9 @@ impl TokenWrapper {
                 let written = match self.params.get(index) {
                     Some(ValType::VarRef(variable)) => Some(format!("{{{{{variable}}}}}")),
                     Some(ValType::Literal(TextForgeParamTypes::String(text)))
-                        if ["{{", "[["].iter().any(|marker| text.contains(marker)) =>
+                        if ["{{", "[[", "<<"]
+                            .iter()
+                            .any(|marker| text.contains(marker)) =>
                     {
                         Some(format!("\"{}\"", text.escape_debug()))
                     }
@@ -759,6 +780,9 @@ impl TokenWrapper {
                         })?
                     }
                     ValType::Literal(TextForgeParamTypes::Usize(value)) => value.to_string(),
+                    ValType::Literal(TextForgeParamTypes::Bool(value)) => {
+                        crate::parser::params::bool_expression(*value)
+                    }
                     ValType::VarRef(name) | ValType::Literal(TextForgeParamTypes::VarRef(name)) => {
                         let reference = format!("{{{{{name}}}}}");
                         if !VAR_REF_RE.is_match(&reference) {
@@ -866,6 +890,15 @@ pub fn get_effective_param_types(expected: &[SyntaxDef]) -> Vec<SyntaxToken> {
         .collect()
 }
 
+/// How `bind` renders a string parameter: as text, or keeping the boolean a
+/// whole `[[ ]]`, `<< >>` or `{{ }}` gives (for numeric parameters, and for the
+/// parameter `typed` that [`InstructionMethods::typed_value_param`] names).
+struct Renderers<R, V> {
+    text: R,
+    value: V,
+    typed: Option<usize>,
+}
+
 impl ValType {
     fn coerce_param(
         value: TextForgeParamTypes,
@@ -902,6 +935,21 @@ impl ValType {
             (TextForgeParamTypes::Usize(n), SyntaxToken::String) => {
                 Ok(TextForgeParamTypes::String(n.to_string()))
             }
+            // A boolean is text where text is needed, never a number.
+            (TextForgeParamTypes::Bool(b), SyntaxToken::String) => {
+                Ok(TextForgeParamTypes::String(b.to_string()))
+            }
+            (TextForgeParamTypes::Bool(b), SyntaxToken::Usize) => Err(TextForgeError::new(
+                TextForgeErrorCode::IncompatibleTypeError(
+                    format!(
+                        "`{context_label}` gives the boolean {b}, but this parameter needs a non-negative integer{}",
+                        if b { "" } else { " (a search such as `<<findln \"x\">>` gives false when nothing matches: test it first with `<<has \"x\">>` or `[[ ... == false ]]`)" }
+                    )
+                    .into(),
+                ),
+                "",
+                "",
+            )),
 
             // A Token has no sensible conversion from String/Usize; this also covers
             // the degenerate case of an unresolved TextForgeParamTypes::VarRef
@@ -922,6 +970,18 @@ impl ValType {
     /// Bind parameters: interpolate templates and read variable references.
     /// `text` is the text the instruction will receive; text-derived built-ins
     /// are computed from it only if a parameter reads them.
+    /// `render_value` for a parameter that was not prepared.
+    #[cold]
+    fn render_value_unprepared(
+        text: &str,
+        reader: &VarReader,
+    ) -> Result<TextForgeParamTypes, TextForgeError> {
+        match Template::parse(text) {
+            Some(template) => template.render_value(reader),
+            None => Ok(TextForgeParamTypes::String(text.to_owned())),
+        }
+    }
+
     fn resolve_variables(
         t: &dyn InstructionMethods,
         values: &[ValType],
@@ -946,6 +1006,13 @@ impl ValType {
                 None if compiled.is_some() => Ok(text.to_owned()),
                 None => interpolate_with(text, &reader),
             };
+        // The same, keeping a boolean that the whole parameter gives.
+        let render_value =
+            |index: usize, text: &str| match compiled.and_then(|c| c.templates[index].as_ref()) {
+                Some(template) => template.render_value(&reader),
+                None if compiled.is_some() => Ok(TextForgeParamTypes::String(text.to_owned())),
+                None => Self::render_value_unprepared(text, &reader),
+            };
 
         if values.len() != expected_params.len() {
             return Err(TextForgeError::new(
@@ -953,7 +1020,7 @@ impl ValType {
                     format!(
                         "`{}` takes {}, but {} given",
                         t.get_string_repr(),
-                        crate::utils::errors::plural(expected_params.len(), "parameter"),
+                        crate::errors::plural(expected_params.len(), "parameter"),
                         if values.len() == 1 {
                             "1 was".to_owned()
                         } else {
@@ -966,7 +1033,15 @@ impl ValType {
                 "",
             ));
         }
-        Self::bind(values, expected_params, &reader, render, &mut result)?;
+        let renderers = Renderers {
+            text: render,
+            value: render_value,
+            typed: match compiled {
+                Some(compiled) => compiled.typed,
+                None => t.typed_value_param(),
+            },
+        };
+        Self::bind(values, expected_params, &reader, &renderers, &mut result)?;
         Ok(result)
     }
 
@@ -984,13 +1059,18 @@ impl ValType {
         ))
     }
 
-    fn bind(
+    fn bind<R, V>(
         values: &[ValType],
         expected_params: &[SyntaxToken],
         reader: &VarReader,
-        render: impl Fn(usize, &str) -> Result<String, TextForgeError>,
+        renderers: &Renderers<R, V>,
         result: &mut Vec<TextForgeParamTypes>,
-    ) -> Result<(), TextForgeError> {
+    ) -> Result<(), TextForgeError>
+    where
+        R: Fn(usize, &str) -> Result<String, TextForgeError>,
+        V: Fn(usize, &str) -> Result<TextForgeParamTypes, TextForgeError>,
+    {
+        let render = &renderers.text;
         for (i, value) in values.iter().enumerate() {
             match value {
                 ValType::Literal(literal) => match (literal, expected_params[i]) {
@@ -999,6 +1079,11 @@ impl ValType {
                     // common case (no {{}}/[[]] present, so
                     // interpolate() returns the string unchanged on its
                     // fast path) and strings with any number of markers.
+                    (TextForgeParamTypes::String(s), SyntaxToken::String)
+                        if renderers.typed == Some(i) =>
+                    {
+                        result.push((renderers.value)(i, s)?);
+                    }
                     (TextForgeParamTypes::String(s), SyntaxToken::String) => {
                         result.push(TextForgeParamTypes::String(render(i, s)?));
                     }
@@ -1008,12 +1093,8 @@ impl ValType {
                     (TextForgeParamTypes::String(s), SyntaxToken::Usize)
                         if is_numeric_template(s) =>
                     {
-                        let text = render(i, s)?;
-                        result.push(Self::coerce_param(
-                            TextForgeParamTypes::String(text),
-                            SyntaxToken::Usize,
-                            s,
-                        )?);
+                        let value = (renderers.value)(i, s)?;
+                        result.push(Self::coerce_param(value, SyntaxToken::Usize, s)?);
                     }
 
                     (TextForgeParamTypes::Usize(_), SyntaxToken::Usize)
@@ -1041,9 +1122,15 @@ impl ValType {
 
                 ValType::VarRef(name) => {
                     let value = reader.value(name)?.into_owned();
-
-                    let coerced = Self::coerce_param(value.into(), expected_params[i], name)?;
-
+                    let coerced = match value {
+                        // The stored value keeps a boolean (`var c = {{b}}`).
+                        crate::context::execution_context::VarValues::Bool(b)
+                            if renderers.typed == Some(i) =>
+                        {
+                            TextForgeParamTypes::Bool(b)
+                        }
+                        value => Self::coerce_param(value.into(), expected_params[i], name)?,
+                    };
                     result.push(coerced);
                 }
             }

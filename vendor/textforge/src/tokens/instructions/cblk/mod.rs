@@ -5,10 +5,11 @@ use crate::{
         debug_trace::{plural, within},
         execution_context::GlobalExecutionContext,
     },
+    errors::TextForgeError,
     parse_args,
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
-    utils::{apply::run_tokens, errors::TextForgeError, validations::check_vec_len},
+    utils::{apply::run_tokens, validations::check_vec_len},
 };
 
 #[cfg(feature = "test_access")]
@@ -54,9 +55,8 @@ impl InstructionMethods for Cblk {
         input: Cow<'a, str>,
         context: Option<&mut GlobalExecutionContext>,
     ) -> Result<Cow<'a, str>, TextForgeError> {
-        let context = context.ok_or_else(|| {
-            crate::utils::errors::context_required("cblk", "find the block it runs")
-        })?;
+        let context = context
+            .ok_or_else(|| crate::errors::context_required("cblk", "find the block it runs"))?;
         let tokens = context.take_shared_block(&self.block_name)?;
         let result = within(
             context,
@@ -99,7 +99,7 @@ impl InstructionMethods for Cblk {
     fn set_params(
         &mut self,
         params: &[crate::parser::params::TextForgeParamTypes],
-    ) -> Result<(), crate::utils::errors::TextForgeError> {
+    ) -> Result<(), crate::errors::TextForgeError> {
         check_vec_len(params, 1, "cblk", "")?;
 
         self.block_name = parse_args!(params, 0, String, "block name");

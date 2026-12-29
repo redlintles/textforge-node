@@ -31,11 +31,11 @@ use crate::api::profile::ExecutionProfile;
 use crate::context::execution_context::GlobalContextMethods;
 use crate::context::execution_context::GlobalExecutionContext;
 use crate::context::static_context::StaticContext;
+use crate::errors::{TextForgeError, TextForgeErrorCode, token_array_not_found};
 use crate::parser::resolve_var::TokenWrapper;
 use crate::text::reader::read_from_file;
 use crate::text::writer::write_to_file;
 use crate::utils::apply::run_tokens;
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode, token_array_not_found};
 
 /// Registers pipelines and runs them.
 ///
@@ -69,7 +69,7 @@ use crate::utils::errors::{TextForgeError, TextForgeErrorCode, token_array_not_f
 ///     .build()?;
 ///
 /// assert_eq!(processor.process_all(&id, "   banana   ")?, "banana!");
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 ///
 /// See every step of a run (the result is the same as `process_all`; the trace
@@ -88,7 +88,7 @@ use crate::utils::errors::{TextForgeError, TextForgeErrorCode, token_array_not_f
 ///     .build()?;
 ///
 /// assert_eq!(processor.process_all_with_debug(&id, "banana")?, "[BANANA]");
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 ///
 /// Run one instruction without registering a pipeline:
@@ -100,7 +100,7 @@ use crate::utils::errors::{TextForgeError, TextForgeErrorCode, token_array_not_f
 /// let mut processor = TextForgeProcessor::new();
 /// let token = (Box::new(Tbs::default()) as Box<dyn InstructionMethods>).into();
 /// assert_eq!(processor.process_single(token, "   banana   ")?, "banana");
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 pub struct TextForgeProcessor {
     transforms: HashMap<String, RegisteredPipeline>,
@@ -540,7 +540,7 @@ impl TextForgeProcessor {
     /// processor.set_pipeline_name(&id, "cleanup")?;
     /// assert_eq!(processor.pipeline_name(&id)?, "cleanup");
     /// assert_eq!(processor.process_all(&id, "run")?, "run@cleanup");
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     pub fn set_pipeline_name(
         &mut self,
@@ -553,6 +553,34 @@ impl TextForgeProcessor {
             .ok_or_else(token_array_not_found(id))?;
         pipeline.statics = Arc::new(StaticContext::new(name.into(), None));
         Ok(())
+    }
+
+    /// Check registered pipeline `id` without running it: the problems a run
+    /// would certainly hit (an invalid literal regex, an expression that
+    /// cannot work, a variable or block never defined…) and likely mistakes,
+    /// all in one [`ValidationReport`](crate::api::validation::ValidationReport).
+    /// See [`validation`](crate::api::validation) for the list and for
+    /// validating text and bytecode before loading them.
+    ///
+    /// ```rust
+    /// use textforge::api::TextForgeBuilderMethods;
+    /// use textforge::api::processor::TextForgeProcessor;
+    ///
+    /// let mut processor = TextForgeProcessor::new();
+    /// let id = processor.create_pipeline().add_to_end("{{missing}}")?.build()?;
+    /// let report = processor.validate_pipeline(&id)?;
+    /// assert!(!report.is_valid());
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
+    /// ```
+    pub fn validate_pipeline(
+        &self,
+        id: &str,
+    ) -> Result<crate::api::validation::ValidationReport, TextForgeError> {
+        let pipeline = self
+            .transforms
+            .get(id)
+            .ok_or_else(token_array_not_found(id))?;
+        Ok(crate::api::validation::validate_tokens(&pipeline.tokens))
     }
 
     /// The name of a registered pipeline (see [`Self::set_pipeline_name`]).
@@ -627,7 +655,7 @@ impl TextForgeProcessor {
     ///
     /// let out = processor.process_all(&id, "   banana   ")?;
     /// assert_eq!(out, "banana!");
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     pub fn create_pipeline(&mut self) -> TextForgeBuilder<'_> {
         TextForgeBuilder::new(self)

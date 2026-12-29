@@ -3,10 +3,10 @@
 #[cfg(test)]
 mod tests {
     use crate::context::execution_context::GlobalExecutionContext;
+    use crate::errors::TextForgeErrorCode;
     use crate::parser::params::TextForgeParamTypes;
     use crate::tokens::InstructionMethods;
     use crate::tokens::transforms::ins::Ins;
-    use crate::utils::errors::TextForgeErrorCode;
 
     #[test]
     fn out_of_range_index_on_empty_input_is_an_error_not_a_panic() {
@@ -148,7 +148,7 @@ mod tests {
         let got = t.set_params(&params);
 
         // the first parse_args! fails with "parameter 1 (`index`) must be a non-negative integer, but it is text"
-        let expected = Err(crate::utils::errors::TextForgeError::new(
+        let expected = Err(crate::errors::TextForgeError::new(
             TextForgeErrorCode::InvalidParameters(
                 "parameter 1 (`index`) must be a non-negative integer, but it is text".into(),
             ),

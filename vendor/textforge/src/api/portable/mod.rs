@@ -21,15 +21,18 @@
 #[cfg(feature = "buffered")]
 mod buffered;
 mod error;
+mod functions;
 mod instruction;
 mod path;
 mod processor;
+mod validation;
 #[cfg(feature = "buffered")]
 pub use buffered::{BufferOptions, BufferTask, PortableBuffer, StreamReader, StreamWriter};
 #[cfg(feature = "watchers")]
 pub(crate) mod watchers;
 pub use path::FilePath;
 pub use processor::{BatchPool, Features, FileTask, PortableProcessor, features};
+pub use validation::{PortableDiagnostic, PortableValidation};
 #[cfg(feature = "watchers")]
 pub use watchers::{Observation, Observer, Observers};
 

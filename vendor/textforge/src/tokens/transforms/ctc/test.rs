@@ -5,10 +5,10 @@ mod tests {
     use std::borrow::Cow;
 
     use crate::context::execution_context::GlobalExecutionContext;
+    use crate::errors::{TextForgeError, TextForgeErrorCode};
     use crate::parser::params::TextForgeParamTypes;
     use crate::tokens::InstructionMethods;
     use crate::tokens::transforms::ctc::Ctc;
-    use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
 
     #[test]
     fn end_past_empty_input_is_an_error_not_a_panic() {
@@ -144,7 +144,7 @@ mod tests {
 
         let got = t.set_params(&params);
 
-        let expected = Err(crate::utils::errors::TextForgeError::new(
+        let expected = Err(crate::errors::TextForgeError::new(
             TextForgeErrorCode::InvalidParameters(
                 "parameter 1 (`start`) must be a non-negative integer, but it is text".into(),
             ),

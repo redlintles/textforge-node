@@ -23,14 +23,15 @@ pub mod processor;
 pub mod profile;
 pub use profile::{ExecutionProfile, Limits, RcFile};
 pub mod replace_map_builder;
+pub mod validation;
 pub use replace_map_builder::ReplaceMapBuilder;
 
 use crate::api::block_builder::BlockBuilder;
 use crate::api::conditional_builder::ConditionalBuilderEach;
+use crate::errors::TextForgeError;
 use crate::parser::params::TextForgeParamTypes;
 use crate::parser::resolve_var::{TokenWrapper, ValType};
 use crate::tokens::{InstructionMethods, instructions::*, transforms::*};
-use crate::utils::errors::TextForgeError;
 
 // Helper for referencing variables in code
 /// A reference to the variable `var_name`, for builder parameters that should
@@ -75,7 +76,7 @@ pub trait TextForgeBuilderMethods: Sized {
     ///     map.add_replace("cat", "wolf")?.add_replace("wolf", "dog")?.end()
     /// })?.execute_replace_map("animals")?.build()?;
     /// assert_eq!(processor.process_all(&id, "cat wolf")?, "wolf dog");
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     fn define_replace_map<F>(
         &mut self,
@@ -1161,6 +1162,26 @@ pub trait TextForgeBuilderMethods: Sized {
     ///
     fn to_lowercase_all(&mut self) -> Result<&mut Self, TextForgeError> {
         let tok: Box<dyn InstructionMethods> = Box::new(tla::Tla::default());
+        self.push_token(tok)?;
+        Ok(self)
+    }
+
+    /// TASC - To ASCII letters
+    ///
+    /// Removes the accents and other modifiers of Latin letters (`á` → `a`,
+    /// `ø` → `o`) and expands Latin ligatures (`æ` → `ae`, `ß` → `ss`); other
+    /// characters are left as they are (see `docs/ascii-letters.md`).
+    ///
+    /// ```rust
+    /// use textforge::api::{processor::{TextForgeProcessor, TextForgeProcessorMethods}, TextForgeBuilderMethods};
+    ///
+    /// let mut processor = TextForgeProcessor::new();
+    /// let id = processor.create_pipeline().to_ascii()?.build()?;
+    /// assert_eq!(processor.process_all(&id, "Coração, Æsir, ἀρχή")?, "Coracao, AEsir, ἀρχή");
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
+    /// ```
+    fn to_ascii(&mut self) -> Result<&mut Self, TextForgeError> {
+        let tok: Box<dyn InstructionMethods> = Box::new(tasc::Tasc::default());
         self.push_token(tok)?;
         Ok(self)
     }
@@ -2422,7 +2443,7 @@ pub trait TextForgeBuilderMethods: Sized {
     /// let delete: Box<dyn InstructionMethods> = Box::new(Dls::new(9));
     /// let id = processor.create_pipeline().try_ignore(delete)?.build()?;
     /// assert_eq!(processor.process_all(&id, "abc")?, "abc");
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     fn try_ignore(&mut self, inner: impl Into<TokenWrapper>) -> Result<&mut Self, TextForgeError> {
         let token = TokenWrapper::new(
@@ -2449,7 +2470,7 @@ pub trait TextForgeBuilderMethods: Sized {
     /// let id = processor.create_pipeline().pipeline_join(path.to_string_lossy().as_ref())?.build()?;
     /// assert_eq!(processor.process_all(&id, "abc")?, "ABC");
     /// # std::fs::remove_file(&path).unwrap();
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     fn pipeline_join(&mut self, path: impl Into<ValType>) -> Result<&mut Self, TextForgeError> {
         let mut parameters = vec![path.into()];
@@ -2475,7 +2496,7 @@ pub trait TextForgeBuilderMethods: Sized {
     /// assert_eq!(processor.process_all(&id, "draft")?, "draft!");
     /// assert_eq!(std::fs::read_to_string(&path).unwrap(), "draft");
     /// # std::fs::remove_file(&path).unwrap();
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     fn write_to_file(&mut self, path: impl Into<ValType>) -> Result<&mut Self, TextForgeError> {
         let token = TokenWrapper::new(Box::new(wtf::Wtf::default()), Some(vec![path.into()]));
@@ -2493,7 +2514,7 @@ pub trait TextForgeBuilderMethods: Sized {
     /// let id = processor.create_pipeline().append_file(path.to_string_lossy().as_ref())?.build()?;
     /// assert_eq!(processor.process_all(&id, "hello")?, "hello world");
     /// # std::fs::remove_file(&path).unwrap();
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     fn append_file(&mut self, path: impl Into<ValType>) -> Result<&mut Self, TextForgeError> {
         let token = TokenWrapper::new(Box::new(apf::Apf::default()), Some(vec![path.into()]));
@@ -2511,7 +2532,7 @@ pub trait TextForgeBuilderMethods: Sized {
     /// let id = processor.create_pipeline().prepend_file(path.to_string_lossy().as_ref())?.build()?;
     /// assert_eq!(processor.process_all(&id, "world")?, "hello world");
     /// # std::fs::remove_file(&path).unwrap();
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     fn prepend_file(&mut self, path: impl Into<ValType>) -> Result<&mut Self, TextForgeError> {
         let token = TokenWrapper::new(Box::new(ppf::Ppf::default()), Some(vec![path.into()]));
@@ -2531,7 +2552,7 @@ pub trait TextForgeBuilderMethods: Sized {
     /// let id = processor.create_pipeline().insert_file(0, path.to_string_lossy().as_ref())?.build()?;
     /// assert_eq!(processor.process_all(&id, "ab")?, "-ab");
     /// # std::fs::remove_file(&path).unwrap();
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     fn insert_file(
         &mut self,

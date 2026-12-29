@@ -4,11 +4,11 @@ mod tests {
     use crate::context::execution_context::{
         GlobalContextMethods, GlobalExecutionContext, VarEntry, VarValues,
     };
+    use crate::errors::TextForgeErrorCode;
     use crate::parser::params::TextForgeParamTypes;
     use crate::tokens::InstructionMethods;
     use crate::tokens::instructions::mutv::Mutv;
     use crate::tokens::instructions::var::Var;
-    use crate::utils::errors::TextForgeErrorCode;
 
     // ============================
     // Basic instruction contract

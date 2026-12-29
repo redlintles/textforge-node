@@ -1,4 +1,4 @@
-use crate::utils::errors::TextForgeError;
+use crate::errors::TextForgeError;
 use std::borrow::Cow;
 
 pub fn string_to_usize(chunk: &str) -> Result<usize, TextForgeError> {
@@ -12,7 +12,7 @@ pub fn string_to_usize(chunk: &str) -> Result<usize, TextForgeError> {
         Err(_) => {
             let str_chunk = chunk.to_string();
             Err(TextForgeError::new(
-                super::errors::TextForgeErrorCode::TextParsingError(
+                crate::errors::TextForgeErrorCode::TextParsingError(
                     format!("`{str_chunk}` is not a non-negative integer").into(),
                 ),
                 Cow::Borrowed(""),
@@ -45,7 +45,7 @@ pub(crate) fn reserve_padding(
 ) -> Result<String, TextForgeError> {
     let error = |detail: String| {
         TextForgeError::new(
-            super::errors::TextForgeErrorCode::ValidationError(
+            crate::errors::TextForgeErrorCode::ValidationError(
                 "the padded text is too large to allocate".into(),
             ),
             instruction,
@@ -91,15 +91,15 @@ pub fn get_safe_utf8_char_index(index: usize, input: &str) -> Result<usize, Text
         .map(|(i, _)| i)
         .ok_or_else(|| {
             TextForgeError::new(
-                super::errors::TextForgeErrorCode::IndexOutOfRange(
+                crate::errors::TextForgeErrorCode::IndexOutOfRange(
                     format!(
                         "character index {index} is out of range: the text has {}",
-                        crate::utils::errors::plural(input.chars().count(), "character")
+                        crate::errors::plural(input.chars().count(), "character")
                     )
                     .into(),
                 ),
                 Cow::Borrowed(""),
-                crate::utils::errors::input_excerpt(input),
+                crate::errors::input_excerpt(input),
             )
         })
 }
@@ -113,7 +113,7 @@ mod test_access {
 
     #[cfg(test)]
     mod string_to_usize_tests {
-        use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+        use crate::errors::{TextForgeError, TextForgeErrorCode};
         use crate::utils::transforms::string_to_usize;
 
         #[test]
@@ -275,7 +275,7 @@ mod test_access {
 
     #[cfg(test)]
     mod get_safe_utf8_char_index_tests {
-        use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+        use crate::errors::{TextForgeError, TextForgeErrorCode};
         use crate::utils::transforms::get_safe_utf8_char_index;
 
         #[test]

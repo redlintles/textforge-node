@@ -4,7 +4,7 @@ use crate::{
         builder::tree::validate_and_lower,
         processor::{TextForgeProcessor, TextForgeProcessorMethods},
     },
-    utils::errors::{TextForgeError, TextForgeErrorCode},
+    errors::{TextForgeError, TextForgeErrorCode},
 };
 use std::{borrow::Cow, collections::BTreeSet};
 

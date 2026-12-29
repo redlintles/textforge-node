@@ -10,7 +10,7 @@ use crate::{
 
 use regex::Regex;
 
-use crate::{tokens::InstructionMethods, utils::errors::TextForgeError};
+use crate::{errors::TextForgeError, tokens::InstructionMethods};
 
 use crate::parser::params::TextForgeParamTypes;
 /// `rnw {pattern} {text} {n};` — Replace the `n`th match.
@@ -130,7 +130,7 @@ impl InstructionMethods for Rnw {
         let pattern_payload = parse_args!(params, 0, String, "pattern");
 
         self.pattern = Regex::new(&pattern_payload)
-            .map_err(|error| crate::utils::errors::regex_error("rnw", &pattern_payload, error))?;
+            .map_err(|error| crate::errors::regex_error("rnw", &pattern_payload, error))?;
 
         self.text_to_replace = parse_args!(params, 1, String, "replacement");
 

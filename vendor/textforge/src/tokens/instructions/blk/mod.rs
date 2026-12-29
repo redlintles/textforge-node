@@ -2,11 +2,12 @@ use std::borrow::Cow;
 
 use crate::{
     context::execution_context::{GlobalContextMethods, GlobalExecutionContext},
+    errors::TextForgeError,
     parse_args,
     parser::params::TextForgeParamTypes,
     parser::resolve_var::TokenWrapper,
     tokens::InstructionMethods,
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    utils::validations::check_vec_len,
 };
 
 #[cfg(feature = "test_access")]
@@ -62,8 +63,8 @@ impl InstructionMethods for Blk {
         input: Cow<'a, str>,
         context: Option<&mut GlobalExecutionContext>,
     ) -> Result<Cow<'a, str>, TextForgeError> {
-        let context = context
-            .ok_or_else(|| crate::utils::errors::context_required("blk", "store the block"))?;
+        let context =
+            context.ok_or_else(|| crate::errors::context_required("blk", "store the block"))?;
         context.add_to_block(&self.block_name, self.inner.clone())?;
         Ok(input)
     }
@@ -71,7 +72,7 @@ impl InstructionMethods for Blk {
     fn set_params(
         &mut self,
         params: &[crate::parser::params::TextForgeParamTypes],
-    ) -> Result<(), crate::utils::errors::TextForgeError> {
+    ) -> Result<(), crate::errors::TextForgeError> {
         check_vec_len(params, 2, "blk", "")?;
 
         let block_name = parse_args!(params, 0, String, "block name");

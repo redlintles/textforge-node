@@ -6,9 +6,10 @@ use std::borrow::Cow;
 use crate::{
     api::processor::file_io::{read_utf8_file, resolve_path},
     context::execution_context::GlobalExecutionContext,
+    errors::TextForgeError,
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    utils::validations::check_vec_len,
 };
 
 /// `apf {file};` — Append the contents of `file`.

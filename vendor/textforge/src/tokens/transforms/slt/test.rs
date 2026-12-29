@@ -3,9 +3,9 @@
 #[cfg(test)]
 mod tests {
     use crate::context::execution_context::GlobalExecutionContext;
+    use crate::errors::{TextForgeError, TextForgeErrorCode};
     use crate::parser::params::TextForgeParamTypes;
     use crate::tokens::{InstructionMethods, transforms::slt::Slt};
-    use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
 
     #[test]
     fn end_past_empty_input_is_an_error_not_a_panic() {

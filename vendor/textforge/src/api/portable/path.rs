@@ -1,5 +1,5 @@
 use super::{BindingError, ErrorStage};
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 #[cfg(any(unix, windows))]
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};

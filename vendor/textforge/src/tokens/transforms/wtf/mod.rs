@@ -6,12 +6,10 @@ use std::{borrow::Cow, io::Write};
 use crate::{
     api::processor::file_io::{resolve_path, write_atomically},
     context::execution_context::GlobalExecutionContext,
+    errors::{TextForgeError, TextForgeErrorCode},
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
-    utils::{
-        errors::{TextForgeError, TextForgeErrorCode},
-        validations::check_vec_len,
-    },
+    utils::validations::check_vec_len,
 };
 
 /// `wtf {file};` — Write the text to `file` and keep it unchanged.

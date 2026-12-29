@@ -3,10 +3,10 @@
 #[cfg(test)]
 mod tests {
     use crate::context::execution_context::GlobalExecutionContext;
+    use crate::errors::TextForgeErrorCode;
     use crate::parser::params::TextForgeParamTypes;
     use crate::tokens::InstructionMethods;
     use crate::tokens::transforms::rnw::Rnw;
-    use crate::utils::errors::TextForgeErrorCode;
 
     #[test]
     fn get_string_repr_is_rnw() {
@@ -182,7 +182,7 @@ mod tests {
 
         let got = t.set_params(&params);
 
-        let expected = Err(crate::utils::errors::TextForgeError::new(
+        let expected = Err(crate::errors::TextForgeError::new(
             TextForgeErrorCode::InvalidParameters(
                 "parameter 1 (`pattern`) must be text, but it is a number".into(),
             ),
@@ -205,7 +205,7 @@ mod tests {
 
         let got = t.set_params(&params);
 
-        let expected = Err(crate::utils::errors::TextForgeError::new(
+        let expected = Err(crate::errors::TextForgeError::new(
             TextForgeErrorCode::TextParsingError("`(` is not a valid regular expression".into()),
             "rnw",
             "(".to_string(),

@@ -9,7 +9,7 @@ use std::borrow::Cow;
 
 use colored::Colorize;
 
-use crate::{context::execution_context::GlobalExecutionContext, utils::errors::TextForgeError};
+use crate::{context::execution_context::GlobalExecutionContext, errors::TextForgeError};
 
 /// Maximum replacements listed per `rmape` call; the rest are summarized.
 pub(crate) const MAX_LISTED_REPLACEMENTS: usize = 20;
@@ -257,7 +257,7 @@ impl DebugTrace {
         }
         let mut summary = format!(
             "{} ignored by tryi:\n",
-            crate::utils::errors::plural(self.ignored_total, "error")
+            crate::errors::plural(self.ignored_total, "error")
         )
         .yellow()
         .bold()

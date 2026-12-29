@@ -3,9 +3,9 @@ mod tests {
     use std::{borrow::Cow, path::Path};
 
     use crate::{
+        errors::TextForgeErrorCode,
         parser::params::TextForgeParamTypes,
         tokens::{InstructionMethods, transforms::ppf::Ppf},
-        utils::errors::TextForgeErrorCode,
     };
 
     fn token(path: &Path) -> Ppf {

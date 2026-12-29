@@ -1,4 +1,4 @@
-use crate::utils::errors::{ErrorParameter, TextForgeError, TraceFrame};
+use crate::errors::{ErrorParameter, TextForgeError, TraceFrame};
 use std::{error::Error, fmt};
 
 /// The operation that failed at the portable API boundary.

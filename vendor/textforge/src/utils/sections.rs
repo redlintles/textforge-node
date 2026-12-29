@@ -7,11 +7,9 @@ use std::{borrow::Cow, ops::Range};
 
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::{TextForgeError, TextForgeErrorCode},
     parser::resolve_var::TokenWrapper,
-    utils::{
-        errors::{TextForgeError, TextForgeErrorCode},
-        lines::{check_range, lines},
-    },
+    utils::lines::{check_range, lines},
 };
 
 /// Byte range covering lines `start..=end` (base 0) without the terminator of
@@ -80,12 +78,12 @@ pub(crate) fn char_section(
             TextForgeErrorCode::IndexOutOfRange(
                 format!(
                     "the section starts at character {start}, but the text has {}",
-                    crate::utils::errors::plural(input.chars().count(), "character")
+                    crate::errors::plural(input.chars().count(), "character")
                 )
                 .into(),
             ),
             name,
-            crate::utils::errors::input_excerpt(input),
+            crate::errors::input_excerpt(input),
         ));
     };
     let section_end = characters

@@ -5,10 +5,11 @@ use crate::{
     context::execution_context::{
         GlobalContextMethods, GlobalExecutionContext, VarEntry, VarValues,
     },
+    errors::TextForgeError,
     parse_args,
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    utils::validations::check_vec_len,
 };
 
 #[cfg(feature = "test_access")]
@@ -46,6 +47,9 @@ impl InstructionMethods for Val {
     fn supports_preparation(&self) -> bool {
         true
     }
+    fn typed_value_param(&self) -> Option<usize> {
+        Some(1)
+    }
     fn get_string_repr(&self) -> &'static str {
         "val"
     }
@@ -59,8 +63,8 @@ impl InstructionMethods for Val {
         input: Cow<'a, str>,
         context: Option<&mut GlobalExecutionContext>,
     ) -> Result<Cow<'a, str>, TextForgeError> {
-        let context = context
-            .ok_or_else(|| crate::utils::errors::context_required("val", "store the variable"))?;
+        let context =
+            context.ok_or_else(|| crate::errors::context_required("val", "store the variable"))?;
         let value = match &self.val_value {
             TextForgeParamTypes::VarRef(name) => VarReader::new(context, CurrentText::Str(&input))
                 .value(name)?
@@ -83,7 +87,7 @@ impl InstructionMethods for Val {
     fn set_params(
         &mut self,
         params: &[crate::parser::params::TextForgeParamTypes],
-    ) -> Result<(), crate::utils::errors::TextForgeError> {
+    ) -> Result<(), crate::errors::TextForgeError> {
         check_vec_len(params, 2, "val", "")?;
 
         self.val_name = parse_args!(params, 0, String, "name");

@@ -8,7 +8,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 
 const KIB: u64 = 1024;
 const MIB: u64 = 1024 * KIB;
@@ -29,7 +29,7 @@ const GIB: u64 = 1024 * MIB;
 /// let id = processor.create_pipeline().trim_both_sides()?.build()?;
 /// assert_eq!(processor.process_all(&id, "  same output  ")?, "same output");
 /// assert_eq!(processor.profile(), &ExecutionProfile::low_memory());
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ExecutionProfile {
@@ -59,7 +59,7 @@ pub struct ExecutionProfile {
 ///
 /// processor.set_profile(ExecutionProfile { limits: Limits::unlimited(), ..profile });
 /// assert_eq!(processor.process_all(&id, "abc")?, "abcabcabc");
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
@@ -215,7 +215,7 @@ impl ExecutionProfile {
 /// assert_eq!(rc.preset(), Some("fast"));
 /// assert_eq!(rc.profile()?.spool_threshold, 512 * 1024 * 1024);
 /// assert!(RcFile::parse(r#"{"version": 1, "separator": ","}"#).is_err());
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]

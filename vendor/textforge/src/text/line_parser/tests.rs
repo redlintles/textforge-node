@@ -1,5 +1,5 @@
 use super::{quote, split_line};
-use crate::utils::errors::TextForgeErrorCode;
+use crate::errors::TextForgeErrorCode;
 
 fn words(line: &str) -> Vec<String> {
     split_line(line).unwrap()

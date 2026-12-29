@@ -3,10 +3,10 @@
 #[cfg(test)]
 mod tests {
     use crate::context::execution_context::GlobalExecutionContext;
+    use crate::errors::{TextForgeError, TextForgeErrorCode};
     use crate::parser::params::TextForgeParamTypes;
     use crate::tokens::InstructionMethods;
     use crate::tokens::transforms::ate::Ate;
-    use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
 
     #[test]
     fn params_sets_text() {

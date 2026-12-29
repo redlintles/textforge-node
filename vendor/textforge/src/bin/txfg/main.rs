@@ -9,14 +9,6 @@
 //!
 //! See `docs/txfg.md` for the game file format and the scoring rules.
 
-mod catalog;
-mod engine;
-mod game;
-mod round;
-mod score;
-mod source;
-mod syntax;
-
 use std::{
     fs,
     io::{self, IsTerminal, Write},
@@ -27,7 +19,7 @@ use std::{
 use clap::{Arg, ArgAction, Command, value_parser};
 use colored::Colorize;
 
-use crate::{
+use textforge::txfg::{
     engine::Engine,
     game::{GameError, RatedGame},
     round::{SystemClock, play_round},

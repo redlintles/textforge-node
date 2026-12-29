@@ -7,7 +7,7 @@
 
 #[cfg(feature = "bytecode")]
 use crate::context::execution_context::GlobalExecutionContext;
-use crate::utils::{expr::is_numeric_template, regexes::VAR_REF_RE};
+use crate::{eval::expr::is_numeric_template, utils::regexes::VAR_REF_RE};
 use core::str;
 use std::{
     array::TryFromSliceError,
@@ -18,13 +18,11 @@ use std::{
 
 use crate::{
     context::execution_context::VarValues,
+    errors::{TextForgeError, TextForgeErrorCode},
     globals::table::{QuerySource, QueryTarget, SyntaxDef, SyntaxToken, TOKEN_TABLE, TargetValue},
     parser::resolve_var::{TokenWrapper, ValType},
     tokens::InstructionMethods,
-    utils::{
-        errors::{TextForgeError, TextForgeErrorCode},
-        transforms::string_to_usize,
-    },
+    utils::transforms::string_to_usize,
 };
 
 /// A resolved parameter value: text, a number, a nested instruction, a variable
@@ -34,6 +32,9 @@ use crate::{
 pub enum TextForgeParamTypes {
     String(String),
     Usize(usize),
+    /// A boolean, given by an expression, a function or a variable (never
+    /// written literally: `true` alone is text).
+    Bool(bool),
     Token(TokenWrapper),
     VarRef(String),
     /// The pipeline joined by `ppjn`. It has no text form: parsers add it
@@ -74,6 +75,7 @@ impl TryFrom<TextForgeParamTypes> for String {
         Ok(match value {
             TextForgeParamTypes::String(v) => v,
             TextForgeParamTypes::Usize(v) => v.to_string(),
+            TextForgeParamTypes::Bool(v) => v.to_string(),
             TextForgeParamTypes::Token(v) => v.to_text_line_unresolved()?,
             TextForgeParamTypes::VarRef(v) => v,
             TextForgeParamTypes::Pipeline(_) => {
@@ -88,6 +90,7 @@ impl From<VarValues> for TextForgeParamTypes {
         match value {
             VarValues::String(s) => TextForgeParamTypes::String(s),
             VarValues::Usize(n) => TextForgeParamTypes::Usize(n),
+            VarValues::Bool(b) => TextForgeParamTypes::Bool(b),
             VarValues::Token(t) => TextForgeParamTypes::Token(t),
         }
     }
@@ -99,6 +102,7 @@ impl TryFrom<TextForgeParamTypes> for VarValues {
         Ok(match value {
             TextForgeParamTypes::String(s) => VarValues::String(s),
             TextForgeParamTypes::Usize(n) => VarValues::Usize(n),
+            TextForgeParamTypes::Bool(b) => VarValues::Bool(b),
             TextForgeParamTypes::Token(t) => VarValues::Token(t),
             TextForgeParamTypes::Pipeline(_) => return Err(not_a_value("VarValues")),
             TextForgeParamTypes::VarRef(_) => {
@@ -157,6 +161,7 @@ impl std::fmt::Debug for TextForgeParamTypes {
         match self {
             TextForgeParamTypes::String(s) => f.debug_tuple("String").field(s).finish(),
             TextForgeParamTypes::Usize(n) => f.debug_tuple("Usize").field(n).finish(),
+            TextForgeParamTypes::Bool(b) => f.debug_tuple("Bool").field(b).finish(),
             TextForgeParamTypes::Token(t) => {
                 f.debug_tuple("Token").field(&t.get_string_repr()).finish()
             }
@@ -164,6 +169,12 @@ impl std::fmt::Debug for TextForgeParamTypes {
             TextForgeParamTypes::Pipeline(state) => f.debug_tuple("Pipeline").field(state).finish(),
         }
     }
+}
+
+/// A boolean written so that reading it back gives a boolean again: `true`
+/// alone is text, `[[true]]` is the boolean.
+pub(crate) fn bool_expression(value: bool) -> String {
+    format!("[[{value}]]")
 }
 
 /// A joined pipeline (`ppjn`) is not a value a variable or text can hold.
@@ -202,6 +213,7 @@ impl std::fmt::Display for TextForgeParamTypes {
         match self {
             Self::String(value) | Self::VarRef(value) => f.write_str(value),
             Self::Usize(value) => write!(f, "{value}"),
+            Self::Bool(value) => write!(f, "{value}"),
             Self::Token(value) => f.write_str(&value.to_textforge_line()),
             Self::Pipeline(_) => Ok(()),
         }
@@ -215,6 +227,7 @@ impl TextForgeParamTypes {
         match self {
             TextForgeParamTypes::String(_) => "text",
             TextForgeParamTypes::Usize(_) => "a number",
+            TextForgeParamTypes::Bool(_) => "a boolean",
             TextForgeParamTypes::Token(_) => "an instruction",
             TextForgeParamTypes::VarRef(_) => "a variable reference",
             TextForgeParamTypes::Pipeline(_) => "a joined pipeline",
@@ -986,6 +999,8 @@ impl TextForgeParamTypes {
         match self {
             TextForgeParamTypes::String(_) => PARAM_STRING,
             TextForgeParamTypes::Usize(_) => PARAM_USIZE,
+            // Written as the expression `[[true]]`, which gives it back.
+            TextForgeParamTypes::Bool(_) => PARAM_STRING,
             TextForgeParamTypes::Token(_) => PARAM_TOKEN,
             TextForgeParamTypes::VarRef(_) => PARAM_VARREF,
             TextForgeParamTypes::Pipeline(_) => PARAM_PIPELINE,
@@ -1020,6 +1035,7 @@ impl TextForgeParamTypes {
         let payload: Vec<u8> = match self {
             TextForgeParamTypes::String(s) => s.as_bytes().to_vec(),
             TextForgeParamTypes::Usize(n) => n.to_be_bytes().to_vec(),
+            TextForgeParamTypes::Bool(b) => bool_expression(*b).into_bytes(),
             TextForgeParamTypes::Token(t) => match context {
                 Some(context) => t.to_bytecode_resolved(context)?,
                 None => t.to_bytecode_unresolved()?,

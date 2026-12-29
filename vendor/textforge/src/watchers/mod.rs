@@ -21,7 +21,7 @@ const MAX_RETAINED_COLUMNS: usize = 128;
 const MAX_RETAINED_RESULT_CAPACITY: usize = 4096;
 
 use crate::{
-    utils::errors::{TextForgeError, TextForgeErrorCode},
+    errors::{TextForgeError, TextForgeErrorCode},
     watchers::ExecutionWindows::All,
 };
 
@@ -124,7 +124,7 @@ pub enum ExecutionWindows {
 ///     "add_to_end".to_string(),
 /// );
 /// watchers.run_watchers(ctx)?;
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 #[derive(Default)]
 pub struct WatcherList {
@@ -164,7 +164,7 @@ impl WatcherList {
     /// // "len" is still registered and scheduled after the reset.
     /// let ctx2 = WatcherContext::new("abc", "", None::<&str>, "noop");
     /// watchers.run_watchers(ctx2)?;
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     pub fn reset(&mut self) {
         self.counter = 0;
@@ -179,7 +179,8 @@ impl WatcherList {
         }
     }
 
-    /// Registers (or replaces) the watcher called `watcher_name`.
+    /// Registers (or replaces) the watcher called `watcher_name` (a `&str`,
+    /// a `String` or an `Arc<str>`; before 0.5.0 only a `&'static str`).
     ///
     /// Registering does **not** schedule it: call
     /// [`schedule_watcher`](WatcherList::schedule_watcher) as well. Registering
@@ -193,13 +194,13 @@ impl WatcherList {
     /// let mut watchers = WatcherList::default();
     /// watchers.set_watcher("is_empty", |ctx: WatcherContext| ctx.current.is_empty().to_string());
     /// ```
-    pub fn set_watcher<F>(&mut self, watcher_name: &'static str, watcher: F)
+    pub fn set_watcher<F>(&mut self, watcher_name: impl Into<Arc<str>>, watcher: F)
     where
         F: Fn(WatcherContext) -> String + 'static,
     {
         let metric = SharedMetric::identify::<F>();
         self.register(
-            Arc::from(watcher_name),
+            watcher_name.into(),
             Rc::new(move |context| Ok(watcher(context))),
             metric,
         );
@@ -211,6 +212,44 @@ impl WatcherList {
         callback: impl Fn(WatcherContext) -> Result<String, TextForgeError> + 'static,
     ) {
         self.register(Arc::from(name), Rc::new(callback), None);
+    }
+
+    /// Register the built-in watcher called `builtin` (see
+    /// [`default_watchers`]) as `name`. Counting built-ins share one pass
+    /// over the text, as when they are registered with
+    /// [`set_watcher`](Self::set_watcher) and the function itself.
+    pub(crate) fn set_builtin_watcher(
+        &mut self,
+        name: impl Into<Arc<str>>,
+        builtin: &str,
+    ) -> Result<(), TextForgeError> {
+        let callback = default_watchers::BUILTINS
+            .iter()
+            .find(|(key, _)| *key == builtin)
+            .map(|(_, callback)| *callback)
+            .ok_or_else(|| {
+                TextForgeError::new(
+                    TextForgeErrorCode::WatcherNotFoundError(
+                        format!(
+                            "unknown built-in watcher `{builtin}`; available: {}",
+                            default_watchers::BUILTINS
+                                .iter()
+                                .map(|(key, _)| *key)
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        )
+                        .into(),
+                    ),
+                    "",
+                    builtin.to_string(),
+                )
+            })?;
+        self.register(
+            name.into(),
+            Rc::new(move |context| Ok(callback(context))),
+            SharedMetric::from_builtin(builtin),
+        );
+        Ok(())
     }
 
     fn register(
@@ -255,7 +294,7 @@ impl WatcherList {
     /// ```
     pub fn schedule_watcher(
         &mut self,
-        watcher_name: &'static str,
+        watcher_name: &str,
         when: ExecutionWindows,
     ) -> Result<(), TextForgeError> {
         self.schedule_owned_watcher(watcher_name, when)
@@ -321,7 +360,7 @@ impl WatcherList {
     ///
     /// let ctx = WatcherContext::new("banana", "", None::<&str>, "add_to_end");
     /// watchers.run_watchers(ctx)?;
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     pub fn run_watchers(&mut self, input: WatcherContext) -> Result<(), TextForgeError> {
         let next = self
@@ -394,7 +433,7 @@ impl WatcherList {
     /// watchers.to_json(&path)?;
     /// assert!(path.exists());
     /// # std::fs::remove_file(&path).ok();
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     pub fn to_json(&self, filename: &Path) -> Result<(), TextForgeError> {
         publish_report(filename, |writer| self.write_json(writer))
@@ -443,7 +482,7 @@ fn write_error(error: std::io::Error) -> TextForgeError {
 /// let mut list = WatcherList::new();
 /// list.set_watcher("bytes", |ctx| ctx.current.len().to_string());
 /// list.schedule_watcher("bytes", ExecutionWindows::All)?;
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 type WatcherCallback = Rc<dyn Fn(WatcherContext) -> Result<String, TextForgeError>>;
 
@@ -468,7 +507,7 @@ struct RegisteredWatcher {
 /// list.set_watcher("bytes", |ctx| ctx.current.len().to_string());
 /// list.schedule_watcher("bytes", ExecutionWindows::All)?;
 /// list.set_watcher("bytes", |_| "replacement".to_string());
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 struct ScheduledWatcher {
     name: Arc<str>,

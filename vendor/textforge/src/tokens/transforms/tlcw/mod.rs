@@ -7,8 +7,8 @@ use crate::context::execution_context::GlobalExecutionContext;
 use crate::parser::params::TextForgeParamTypes;
 use crate::utils::validations::check_vec_len;
 use crate::{
-    tokens::InstructionMethods,
-    utils::{errors::TextForgeError, validations::check_index_against_words},
+    errors::TextForgeError, tokens::InstructionMethods,
+    utils::validations::check_index_against_words,
 };
 
 /// `tlcw {index};` — Lowercase word `index`.

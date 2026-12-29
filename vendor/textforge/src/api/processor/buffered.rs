@@ -11,9 +11,9 @@ use super::TextForgeProcessor;
 use crate::api::{TextBuffer, TextBufferOptions};
 use crate::context::execution_context::GlobalContextMethods;
 use crate::context::execution_context::GlobalExecutionContext;
+use crate::errors::TextForgeError;
+use crate::errors::TextForgeErrorCode;
 use crate::utils::apply::run_tokens;
-use crate::utils::errors::TextForgeError;
-use crate::utils::errors::TextForgeErrorCode;
 use colored::Colorize;
 use rayon::prelude::*;
 use std::io::{Seek, Write};
@@ -77,7 +77,7 @@ impl TextForgeProcessor {
     /// let output = processor.process_all_buffered(&id, input)?;
     /// assert!(output.is_spilled());
     /// assert_eq!(output.into_string()?, "<👩🏽‍💻>");
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     pub fn process_all_buffered(
         &mut self,
@@ -127,7 +127,7 @@ impl TextForgeProcessor {
     /// let _id = processor.create_pipeline().add_to_end("!")?.build()?;
     /// let results = processor.process_batch_buffered(&[], &TextBufferOptions::new(1024, std::env::temp_dir()));
     /// assert!(results.is_empty());
-    /// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+    /// # Ok::<(), textforge::errors::TextForgeError>(())
     /// ```
     pub fn process_batch_buffered(
         &self,

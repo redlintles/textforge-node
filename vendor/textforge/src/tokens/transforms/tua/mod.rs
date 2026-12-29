@@ -4,9 +4,8 @@ pub mod test;
 use std::borrow::Cow;
 
 use crate::{
-    context::execution_context::GlobalExecutionContext,
-    tokens::InstructionMethods,
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    context::execution_context::GlobalExecutionContext, errors::TextForgeError,
+    tokens::InstructionMethods, utils::validations::check_vec_len,
 };
 
 use crate::parser::params::TextForgeParamTypes;

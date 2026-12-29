@@ -2,11 +2,11 @@ use std::borrow::Cow;
 
 use crate::{
     context::{debug_trace::within, execution_context::GlobalExecutionContext},
+    errors::TextForgeError,
     parse_args,
     parser::{params::TextForgeParamTypes, resolve_var::TokenWrapper},
     tokens::InstructionMethods,
     utils::{
-        errors::TextForgeError,
         sections::{apply_to_section, char_section},
         validations::check_vec_len,
     },

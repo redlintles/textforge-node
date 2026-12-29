@@ -2,7 +2,7 @@ use super::processor::{conversion, execution, persistence};
 use super::{BindingError, ErrorStage, FilePath, PortableProcessor};
 use crate::{
     api::processor::TextForgeProcessorMethods,
-    utils::errors::{TextForgeError, TextForgeErrorCode},
+    errors::{TextForgeError, TextForgeErrorCode},
     watchers::{ExecutionWindows, WatcherContext, WatcherList},
 };
 
@@ -99,31 +99,11 @@ impl Observers {
         });
     }
     /// Registers a built-in metric (see [`builtin_names`](Self::builtin_names)) as `name`.
+    /// Counting metrics registered this way share one pass over the text.
     pub fn set_builtin(&mut self, name: String, metric: &str) -> Result<(), BindingError> {
-        let callback = BUILTINS
-            .iter()
-            .find(|(key, _)| *key == metric)
-            .map(|(_, callback)| *callback)
-            .ok_or_else(|| {
-                conversion(TextForgeError::new(
-                    TextForgeErrorCode::WatcherNotFoundError(
-                        format!(
-                            "unknown built-in metric `{metric}`; available metrics: {}",
-                            BUILTINS
-                                .iter()
-                                .map(|(key, _)| *key)
-                                .collect::<Vec<_>>()
-                                .join(", ")
-                        )
-                        .into(),
-                    ),
-                    "",
-                    metric.to_string(),
-                ))
-            })?;
         self.core
-            .set_owned_watcher(name, move |context| Ok(callback(context)));
-        Ok(())
+            .set_builtin_watcher(name, metric)
+            .map_err(conversion)
     }
     /// The names of the built-in metrics.
     pub fn builtin_names() -> Vec<String> {
@@ -183,58 +163,12 @@ fn watcher_error(error: TextForgeError) -> BindingError {
     BindingError::from_core(stage, error)
 }
 
-/// Registry entry for all core default metrics, without foreign callback glue.
+/// The built-in metrics, shared with `txf --watch` (the registry lives in
+/// `watchers::default_watchers`).
 ///
 /// ```
 /// # #[cfg(feature = "watchers")] {
 /// assert!(textforge::api::portable::Observers::builtin_names().contains(&"word_count".to_string()));
 /// # }
 /// ```
-type Builtin = (&'static str, fn(WatcherContext) -> String);
-pub(crate) const BUILTINS: &[Builtin] = &[
-    (
-        "current_len_bytes",
-        crate::watchers::default_watchers::current_len_bytes,
-    ),
-    (
-        "current_len_chars",
-        crate::watchers::default_watchers::current_len_chars,
-    ),
-    ("byte_delta", crate::watchers::default_watchers::byte_delta),
-    ("char_delta", crate::watchers::default_watchers::char_delta),
-    ("word_count", crate::watchers::default_watchers::word_count),
-    (
-        "word_count_delta",
-        crate::watchers::default_watchers::word_count_delta,
-    ),
-    ("line_count", crate::watchers::default_watchers::line_count),
-    ("is_empty", crate::watchers::default_watchers::is_empty),
-    (
-        "is_unchanged",
-        crate::watchers::default_watchers::is_unchanged,
-    ),
-    (
-        "whitespace_count",
-        crate::watchers::default_watchers::whitespace_count,
-    ),
-    (
-        "digit_count",
-        crate::watchers::default_watchers::digit_count,
-    ),
-    (
-        "alpha_count",
-        crate::watchers::default_watchers::alpha_count,
-    ),
-    (
-        "uppercase_count",
-        crate::watchers::default_watchers::uppercase_count,
-    ),
-    (
-        "lowercase_count",
-        crate::watchers::default_watchers::lowercase_count,
-    ),
-    (
-        "unique_char_count",
-        crate::watchers::default_watchers::unique_char_count,
-    ),
-];
+pub(crate) use crate::watchers::default_watchers::BUILTINS;

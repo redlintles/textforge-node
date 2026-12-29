@@ -5,9 +5,9 @@ use std::borrow::Cow;
 
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::TextForgeError,
     tokens::InstructionMethods,
     utils::{
-        errors::TextForgeError,
         transforms::{push_padding, reserve_padding},
         validations::check_vec_len,
     },

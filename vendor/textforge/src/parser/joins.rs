@@ -11,12 +11,12 @@ use std::{
 };
 
 use crate::{
+    errors::{TextForgeError, TextForgeErrorCode},
     parser::{
         params::TextForgeParamTypes,
         resolve_var::{TokenWrapper, ValType},
     },
     text::reader::read_from_text,
-    utils::errors::{TextForgeError, TextForgeErrorCode},
 };
 
 /// Maximum nesting of joined pipelines (`ppjn` inside a joined pipeline, and

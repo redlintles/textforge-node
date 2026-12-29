@@ -17,12 +17,18 @@
 //! `[[` without a closing `]]` later on the line is ordinary text. Variable
 //! templates (`{{name}}`) take no spaces and are not grouped.
 //!
+//! A function call written outside quotes (`<<count "a b">>`) is copied into
+//! its word exactly as written, spaces, quotes and escapes included: the call
+//! parser applies these same rules to its arguments. `<<` that does not open
+//! a call (no name right after it, or no matching `>>` on the line) is
+//! ordinary text.
+//!
 //! An instruction is one line: a real line break anywhere is an error, and so
 //! is `\n` outside double quotes, which a reader would take as one.
 
 use std::borrow::Cow;
 
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 
 /// Splits one instruction line (without its trailing `;`) into words.
 ///
@@ -64,6 +70,16 @@ pub fn split_line(line: &str) -> Result<Vec<String>, TextForgeError> {
     let mut i = 0;
 
     while i < bytes.len() {
+        // A function call is copied whole. (Checked before the `match`: an
+        // `if let` guard is not stable in Rust 1.89, which the crate supports.)
+        if bytes[i] == b'<'
+            && let Some(len) = crate::eval::functions::call_len(line, i)
+        {
+            in_word = true;
+            word.push_str(&line[i..i + len]);
+            i += len;
+            continue;
+        }
         match bytes[i] {
             b' ' | b'\t' if depth > 0 => {
                 word.push(char::from(bytes[i]));
@@ -99,6 +115,13 @@ pub fn split_line(line: &str) -> Result<Vec<String>, TextForgeError> {
                 for (offset, &b) in bytes[i..].iter().enumerate() {
                     match b {
                         b' ' | b'\t' | b'\n' | b'\r' | b'\'' | b'"' | b'\\' => {
+                            end = i + offset;
+                            break;
+                        }
+                        // A function call starts here: the check above copies it.
+                        b'<' if offset > 0
+                            && crate::eval::functions::call_len(line, i + offset).is_some() =>
+                        {
                             end = i + offset;
                             break;
                         }
@@ -258,7 +281,7 @@ fn line_break_error() -> TextForgeError {
 /// let reread = processor.get_pipeline_from_file(&path)?;
 /// assert_eq!(processor.process_all(&reread, "!")?, "a\nb!");
 /// # std::fs::remove_file(&path).unwrap();
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 pub fn quote(value: &str) -> Cow<'_, str> {
     if value.contains(['\n', '\r']) {

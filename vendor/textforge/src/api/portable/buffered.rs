@@ -2,7 +2,7 @@ use super::processor::{execution, native_size};
 use super::{BindingError, FilePath, PortableProcessor};
 use crate::{
     api::{TextBuffer, TextBufferOptions, processor::BufferedTask},
-    utils::errors::{TextForgeError, TextForgeErrorCode},
+    errors::{TextForgeError, TextForgeErrorCode},
 };
 use std::io::{Read, Write};
 

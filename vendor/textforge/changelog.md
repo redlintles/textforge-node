@@ -2,7 +2,136 @@
 
 ## Unreleased
 
-Version 0.4.0, not yet published: robustness and diagnostics. `tryi` lets a
+Version 0.5.0, not yet published: functions and values. Pipelines can call
+functions about the text they receive (`<<count "ERROR">>`), booleans are
+values of their own, and pipelines can be validated without running them.
+`txf` streams its line and chunk modes, `tasc` normalizes Latin letters, and
+the built-in watchers share one pass over the text. See
+`docs/release-0.5.0.md`.
+
+TextForge is now licensed under **MIT OR Apache-2.0**, at your option, instead
+of GPL-3.0. The package ships `LICENSE-MIT` and `LICENSE-APACHE`.
+
+### Breaking changes
+
+- `TextForgeErrorCode` is `#[non_exhaustive]` and has two new variants,
+  `FunctionNotFound` (32) and `FunctionArityError` (33): a `match` on it outside
+  the crate needs a wildcard arm. From now on new codes do not break that
+  `match`. `VarValues` has a new variant, `Bool`.
+
+### Behavior changes
+
+- `<<name>>` and `<<name args>>` with a valid name are **function calls** in
+  every parameter that accepts `{{ }}` and `[[ ]]`. A pipeline that held such
+  text literally now calls the function, or fails to load when the name is
+  unknown; write `\<<` to keep the text. `\<<` and `\>>` print `<<` and `>>`
+  (before, the backslash was kept). Other uses of `<<` and `>>` (`<< x`, a lone
+  `>>`, `<<1>>`) are still text.
+- `txf --read-mode line` and `--read-mode chunk-N` stream: each result is
+  written as soon as its piece has run, instead of after the whole input has
+  been read. When a piece fails, standard output already has the results of
+  the pieces before it (an output file is still left untouched). Pieces and
+  results are otherwise the same.
+- An unquoted function call on a pipeline line is one word, spaces and quotes
+  included (`ate <<count "a b">>;`); before, the spaces split it.
+- Expressions may give **booleans**, a kind of value of its own
+  (`docs/types.md`): `[[ 1 < 2 ]]` is `true` and `eval '1 == 1' in v` stores
+  a boolean, where 0.3.2 to 0.4.0 failed with `InvalidExprError`. The text
+  `true` (`var t = true;`) is still text, also inside an expression.
+- A type error inside an expression (`[[ "a" + 1 ]]`, `[[ 1 && true ]]`) is an
+  `IncompatibleTypeError` (23); up to 0.4.0 it was an `InvalidExprError` (30),
+  like a syntax error. The message is the same.
+- The `line_count` watcher counts lines as `docs/lines.md` says, like
+  `__LINES__` and the line instructions: a lone CR, VT, FF, NEL, LS and PS end
+  a line. Up to 0.4.0 it used `str::lines` (`a\rb` was one line).
+
+### Added
+
+- **Functions** (`docs/functions.md`): `<<name args>>` returns an integer, a
+  text or a boolean about the text the instruction receives, in parameters and
+  inside `[[ ]]`, nestable, with arguments that may read variables. Extraction
+  `getck`, `getln`, `getlni`, `getpt`, `getgp`; search `count`, `findpt`,
+  `rfindpt`, `findln`, `countln`; measures `words`, `bytes`, `chars`, `lines`,
+  `maxlnlen`, `uniqln`; predicates `has`, `startswith`, `endswith`, `isempty`.
+  Calls are checked when a pipeline is loaded (text, bytecode, builder):
+  unknown names (`FunctionNotFound`, with a suggestion) and wrong argument
+  counts (`FunctionArityError`) fail before any text is processed. A search
+  that finds nothing (`findpt`, `rfindpt`, `findln`, `getpt`, `getgp`) gives
+  `false` instead of a number or a text. Bytecode stores calls as written; its
+  format is unchanged.
+- **Booleans** as values (`docs/types.md`): `var`, `val` and `mutv` store a
+  boolean when their value is one `[[ ]]`, `<< >>` or `{{ }}` that gives one,
+  and `eval` stores boolean results; read as text a boolean is `true` or
+  `false`; in a numeric parameter it is an `IncompatibleTypeError`. A resolved
+  boolean is written as `[[true]]`, so the bytecode format is unchanged.
+- Portable `PortableProcessor::function_names()` and `function_signature(name)`
+  list the functions and how each is called, for adapters that complete or
+  check calls.
+- Error codes `FunctionNotFound` (32) and `FunctionArityError` (33) for calls
+  to unknown functions and calls with the wrong number of arguments, found when
+  a pipeline is loaded.
+- `tasc;` (builder `to_ascii()`, opcode `0x5b`) removes the accents and other
+  modifiers of Latin letters (`á` → `a`, `ø` → `o`, `ł` → `l`, also as combining
+  marks) and expands Latin ligatures (`æ` → `ae`, `œ` → `oe`, `ß` → `ss`,
+  `ﬁ` → `fi`). Other scripts and their marks, distinct letters (`ð`, `þ`, `ŋ`),
+  punctuation and symbols are left as they are, so the result is not always
+  ASCII. The replacements are a fixed, generated table that only grows
+  (`docs/ascii-letters.md`).
+- **Pipeline validation** without running anything (`api::validation`,
+  `docs/pipeline-validation.md`): `validate_text`, `validate_file` (text or
+  bytecode, detected by the first bytes), `validate_bytecode` and
+  `TextForgeProcessor::validate_pipeline` return a `ValidationReport` with
+  every problem and its line or instruction. Errors: every line that does not
+  load (not only the first), literal parameters the instruction rejects
+  (`raw '(' 'x'`), expressions that cannot work (`[[ 1 + ]]`, `[[ 1 / 0 ]]`),
+  unknown functions, variables, blocks and maps that nothing defines or that
+  are defined only after they are used, `val` defined again or inside a
+  repeating `iter`. Warnings: names only a computed name may define,
+  instructions after `end`, an empty pipeline. Portable:
+  `PortableProcessor::validate_*` and `PortableValidation`.
+
+### Changed
+
+- Line and chunk modes of `txf` keep one piece in memory instead of the whole
+  input and its result: 200 MiB in `line` mode now take 19 MiB instead of
+  405 MiB, in the same time (`docs/benchmarks/streaming/`). The output is
+  flushed before waiting for more input, so `tail -f log | txf -r line` shows
+  each line as it arrives. New library functions `cli::process_stream`
+  (shared with the in-memory `process_input` through one rule for where a
+  piece ends) and `cli::write_output_with`.
+- A chunk of exactly `N` characters that does not end in `\r` no longer waits
+  for the next character before running (only a `\r` can take the `\n` of a
+  CRLF); the chunks are the same.
+- Modules reorganized; the old paths still compile. Errors moved from
+  `utils::errors` to `textforge::errors`, the `txf` helpers from `utils::cli`
+  to `textforge::cli`, and `utils::expr` to `textforge::eval::expr`. The old
+  paths stay as re-exports until 1.0; prefer the new ones.
+- The built-in `txfg` games moved from `src/bin/txfg/games` to `games/`, and
+  the game's code outside the command line to the `txfg` module (`src/txfg`,
+  only with the `game` feature).
+- The placeholder binaries `src/bin/atp-shell.rs` and `src/bin/atp-game.rs`,
+  which were never built, are gone.
+- `WatcherList::set_watcher` takes any name (`impl Into<Arc<str>>`, so a
+  `String` works) and `schedule_watcher` any `&str`; both took a
+  `&'static str`. Existing calls compile unchanged.
+
+### Fixed
+
+- `txf check` validates instead of only loading: it lists every problem with
+  its line on stderr, adds warnings, and takes `--strict` to fail on them. Up
+  to 0.4.0 it reported only the first load error, and problems that appear
+  when an instruction runs (an invalid regex, an undefined variable) passed as
+  `ok`.
+- `txf --watch` and the portable `Observers::set_builtin` wrapped every
+  built-in watcher in a closure, so the counting metrics never shared their
+  pass over the text; registered by name, they now do. The character-class
+  counts (`whitespace_count`, `digit_count`, `alpha_count`, `uppercase_count`,
+  `lowercase_count`) join that pass too: `txf --watch all` is 1.54× faster on
+  20 MiB with the same report (`docs/benchmarks/watchers/`).
+
+## 0.4.0 (2026-11-18)
+
+Robustness and diagnostics. `tryi` lets a
 pipeline go on after an instruction that fails, and every error now says what
 happened, where and with which values. It also contains the fixes of the
 `txf` audit (`docs/audits/0.3.2-cli-audit.md`). See `docs/release-0.4.0.md`.

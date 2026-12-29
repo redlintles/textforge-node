@@ -4,7 +4,7 @@ pub mod test;
 use std::borrow::Cow;
 
 use crate::context::execution_context::GlobalExecutionContext;
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 
 use crate::parser::params::TextForgeParamTypes;
 use crate::tokens::InstructionMethods;
@@ -71,12 +71,12 @@ impl InstructionMethods for Dlb {
                 format!(
                     "character index {} is out of range: the text has {}",
                     self.index,
-                    crate::utils::errors::plural(input.chars().count(), "character")
+                    crate::errors::plural(input.chars().count(), "character")
                 )
                 .into(),
             ),
             "",
-            crate::utils::errors::input_excerpt(&input),
+            crate::errors::input_excerpt(&input),
         ))
     }
     fn get_string_repr(&self) -> &'static str {

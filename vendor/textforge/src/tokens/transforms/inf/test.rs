@@ -3,12 +3,12 @@ mod tests {
     use std::path::Path;
 
     use crate::{
+        errors::TextForgeErrorCode,
         parser::params::TextForgeParamTypes,
         tokens::{
             InstructionMethods,
             transforms::{inf::Inf, ins::Ins},
         },
-        utils::errors::TextForgeErrorCode,
     };
 
     fn token(path: &Path, index: usize) -> Inf {

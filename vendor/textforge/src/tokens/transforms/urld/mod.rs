@@ -5,11 +5,9 @@ use std::borrow::Cow;
 
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::{TextForgeError, TextForgeErrorCode},
     tokens::InstructionMethods,
-    utils::{
-        errors::{TextForgeError, TextForgeErrorCode},
-        validations::check_vec_len,
-    },
+    utils::validations::check_vec_len,
 };
 
 use crate::parser::params::TextForgeParamTypes;
@@ -69,7 +67,7 @@ impl InstructionMethods for Urld {
                     "the text is not valid URL encoding: a `%` must be followed by two hexadecimal digits, and the decoded bytes must be UTF-8".into(),
                 ),
                         "urld",
-                        crate::utils::errors::input_excerpt(&input),
+                        crate::errors::input_excerpt(&input),
                     ));
                 }
                 i += 3;
@@ -84,7 +82,7 @@ impl InstructionMethods for Urld {
                     "the text is not valid URL encoding: a `%` must be followed by two hexadecimal digits, and the decoded bytes must be UTF-8".into(),
                 ),
                 "urld",
-                crate::utils::errors::input_excerpt(&input),
+                crate::errors::input_excerpt(&input),
             )
         })?;
 

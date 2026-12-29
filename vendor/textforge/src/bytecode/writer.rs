@@ -1,8 +1,8 @@
 use std::{fs::OpenOptions, io::Write, path::Path};
 
 use crate::{
-    parser::resolve_var::TokenWrapper,
-    utils::{errors::TextForgeError, validations::check_output_file_path},
+    errors::TextForgeError, parser::resolve_var::TokenWrapper,
+    utils::validations::check_output_file_path,
 };
 
 pub fn write_bytecode_to_file(
@@ -20,7 +20,7 @@ pub fn write_bytecode_to_file(
         Ok(x) => x,
         Err(_) => {
             return Err(TextForgeError::new(
-                crate::utils::errors::TextForgeErrorCode::FileOpeningError(
+                crate::errors::TextForgeErrorCode::FileOpeningError(
                     "cannot create the bytecode file".into(),
                 ),
                 "",
@@ -50,7 +50,7 @@ fn write_bytecode(writer: &mut impl Write, tokens: &[TokenWrapper]) -> Result<()
         Ok(_) => (),
         Err(_) => {
             return Err(TextForgeError::new(
-                crate::utils::errors::TextForgeErrorCode::FileWritingError(
+                crate::errors::TextForgeErrorCode::FileWritingError(
                     "cannot write the bytecode file".into(),
                 ),
                 "bytecode file",
@@ -66,7 +66,7 @@ fn write_bytecode(writer: &mut impl Write, tokens: &[TokenWrapper]) -> Result<()
             Ok(_) => (),
             Err(_) => {
                 return Err(TextForgeError::new(
-                    crate::utils::errors::TextForgeErrorCode::FileWritingError(
+                    crate::errors::TextForgeErrorCode::FileWritingError(
                         "cannot write the bytecode file".into(),
                     ),
                     "bytecode file",
@@ -147,7 +147,7 @@ mod test {
             .unwrap_err();
             assert!(matches!(
                 error.error_code,
-                crate::utils::errors::TextForgeErrorCode::FileWritingError(_)
+                crate::errors::TextForgeErrorCode::FileWritingError(_)
             ));
         }
     }

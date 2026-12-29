@@ -5,10 +5,13 @@
 //! are computed when a parameter reads them, from the text the running
 //! instruction receives, at most once per parameter resolution. Pipelines that
 //! never read them pay nothing.
-use std::{borrow::Cow, cell::OnceCell};
+use std::{
+    borrow::Cow,
+    cell::{OnceCell, RefCell},
+};
 
 use super::execution_context::{GlobalContextMethods, GlobalExecutionContext, VarValues};
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 
 /// A built-in variable. Its name is reserved: `var`, `val`, `mutv` and `eval`
 /// cannot define it, and it is read-only.
@@ -67,7 +70,7 @@ pub(crate) fn check_definable(name: &str, instruction: &'static str) -> Result<(
             name.to_owned(),
         ));
     }
-    if crate::utils::expr::is_numeric_template(name) || is_identifier(name) {
+    if crate::eval::expr::is_numeric_template(name) || is_identifier(name) {
         return Ok(());
     }
     Err(TextForgeError::new(
@@ -113,6 +116,12 @@ pub(crate) struct VarReader<'c, 't> {
     text: CurrentText<'t>,
     len_chars: OnceCell<usize>,
     lines: OnceCell<usize>,
+    /// A spooled text read whole, the first time a function needs it.
+    #[cfg(feature = "buffered")]
+    materialized: OnceCell<String>,
+    /// Results of the function calls made during this resolution, by call
+    /// (name and resolved arguments): a repeated call is computed once.
+    calls: RefCell<Vec<(String, evalexpr::Value)>>,
 }
 
 impl<'c, 't> VarReader<'c, 't> {
@@ -122,7 +131,62 @@ impl<'c, 't> VarReader<'c, 't> {
             text,
             len_chars: OnceCell::new(),
             lines: OnceCell::new(),
+            #[cfg(feature = "buffered")]
+            materialized: OnceCell::new(),
+            calls: RefCell::new(Vec::new()),
         }
+    }
+
+    /// The text the running instruction receives, for functions
+    /// (`<<count "x">>`). A spooled text is read into memory once.
+    pub(crate) fn current_text(&self) -> Result<&str, TextForgeError> {
+        match &self.text {
+            CurrentText::Unavailable => Err(TextForgeError::new(
+                TextForgeErrorCode::RequiredContextError(
+                    "a function call (`<< >>`) only has a value while a text is being processed"
+                        .into(),
+                ),
+                "",
+                "",
+            )),
+            CurrentText::Str(text) => Ok(text),
+            #[cfg(feature = "buffered")]
+            CurrentText::Buffer(buffer) => {
+                if let Some(text) = self.materialized.get() {
+                    return Ok(text);
+                }
+                let mut bytes = Vec::new();
+                buffer.borrow_mut().copy_to(&mut bytes)?;
+                let text = String::from_utf8(bytes).map_err(|error| {
+                    TextForgeError::new(
+                        TextForgeErrorCode::InvalidUtf8Error(
+                            "the spooled text is not valid UTF-8".into(),
+                        ),
+                        "",
+                        "",
+                    )
+                    .with_cause(error)
+                })?;
+                Ok(self.materialized.get_or_init(|| text))
+            }
+        }
+    }
+
+    /// The result of the call identified by `key`, computed by `compute` the
+    /// first time it is asked for in this resolution.
+    pub(crate) fn cached_call(
+        &self,
+        key: &str,
+        compute: impl FnOnce() -> Result<evalexpr::Value, TextForgeError>,
+    ) -> Result<evalexpr::Value, TextForgeError> {
+        if let Some((_, value)) = self.calls.borrow().iter().find(|(stored, _)| stored == key) {
+            return Ok(value.clone());
+        }
+        let value = compute()?;
+        self.calls
+            .borrow_mut()
+            .push((key.to_owned(), value.clone()));
+        Ok(value)
     }
 
     pub(crate) fn context(&self) -> &'c GlobalExecutionContext {
@@ -193,6 +257,14 @@ impl<'c, 't> VarReader<'c, 't> {
         };
         Ok(*cache.get_or_init(|| value))
     }
+}
+
+/// The number of logical lines of `text` (`docs/lines.md`): what `__LINES__`,
+/// `<<lines>>` and the `line_count` watcher give. One byte scan, no allocation.
+pub(crate) fn count_lines(text: &str) -> usize {
+    let mut stats = TextStats::default();
+    stats.feed_lines(text.as_bytes());
+    stats.lines()
 }
 
 /// Character and logical-line counts over UTF-8 bytes fed in arbitrary chunks.
@@ -406,7 +478,7 @@ mod tests {
 
     #[test]
     fn derived_values_are_computed_only_when_read_and_at_most_once() {
-        use crate::utils::expr::interpolate_with;
+        use crate::eval::expr::interpolate_with;
         let context = GlobalExecutionContext::new();
 
         let reader = VarReader::new(&context, CurrentText::Str("a\nb\n"));
@@ -428,7 +500,7 @@ mod tests {
 
     #[test]
     fn derived_values_need_the_current_text_and_static_values_do_not() {
-        use crate::utils::{errors::TextForgeErrorCode, expr::interpolate};
+        use crate::{errors::TextForgeErrorCode, eval::expr::interpolate};
         let context = GlobalExecutionContext::new();
         let error = interpolate("{{__LINES__}}", &context).unwrap_err();
         assert!(matches!(

@@ -1,6 +1,6 @@
 use std::{borrow::Cow, path::Path};
 
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 
 pub fn check_file_path(path: &Path, ext: Option<&str>) -> Result<(), TextForgeError> {
     // canonicalize() requires the path to exist; that is fine here, because the file must be real.
@@ -162,13 +162,13 @@ pub fn check_chunk_bound_indexes(
             TextForgeErrorCode::IndexOutOfRange(
                 format!(
                     "the range starts at character {start_index}, but the text has {}{}",
-                    crate::utils::errors::plural(total, "character"),
+                    crate::errors::plural(total, "character"),
                     valid_indices(total)
                 )
                 .into(),
             ),
             Cow::Borrowed(""),
-            crate::utils::errors::input_excerpt(text),
+            crate::errors::input_excerpt(text),
         ));
     }
 
@@ -194,13 +194,13 @@ pub fn check_chunk_bound_indexes(
             TextForgeErrorCode::IndexOutOfRange(
                 format!(
                     "the range ends at character {end_index}, but the text has {}{}",
-                    crate::utils::errors::plural(total, "character"),
+                    crate::errors::plural(total, "character"),
                     valid_indices(total)
                 )
                 .into(),
             ),
             Cow::Borrowed(""),
-            crate::utils::errors::input_excerpt(text),
+            crate::errors::input_excerpt(text),
         ));
     }
 
@@ -222,13 +222,13 @@ pub fn check_index_against_input(index: usize, input: &str) -> Result<(), TextFo
             TextForgeErrorCode::IndexOutOfRange(
                 format!(
                     "character index {index} is out of range: the text has {}{}",
-                    crate::utils::errors::plural(character_count, "character"),
+                    crate::errors::plural(character_count, "character"),
                     valid_indices(character_count)
                 )
                 .into(),
             ),
             Cow::Borrowed(""),
-            crate::utils::errors::input_excerpt(input),
+            crate::errors::input_excerpt(input),
         ));
     }
 
@@ -244,7 +244,7 @@ pub fn check_index_against_words(index: usize, input: &str) -> Result<(), TextFo
                 format!("word index {index} is out of range: the text has no words").into(),
             ),
             Cow::Borrowed(""),
-            crate::utils::errors::input_excerpt(input),
+            crate::errors::input_excerpt(input),
         ));
     }
 
@@ -253,13 +253,13 @@ pub fn check_index_against_words(index: usize, input: &str) -> Result<(), TextFo
             TextForgeErrorCode::IndexOutOfRange(
                 format!(
                     "word index {index} is out of range: the text has {} (valid indices 0 to {})",
-                    crate::utils::errors::plural(word_count, "word"),
+                    crate::errors::plural(word_count, "word"),
                     word_count - 1
                 )
                 .into(),
             ),
             Cow::Borrowed(""),
-            crate::utils::errors::input_excerpt(input),
+            crate::errors::input_excerpt(input),
         ));
     }
 
@@ -280,7 +280,7 @@ pub fn check_vec_len<T>(
             TextForgeErrorCode::InvalidArgumentNumber(
                 format!(
                     "`{ctx}` takes {}, but {} given",
-                    crate::utils::errors::plural(expected_len, "parameter"),
+                    crate::errors::plural(expected_len, "parameter"),
                     if v.len() == 1 {
                         "1 was".to_owned()
                     } else {

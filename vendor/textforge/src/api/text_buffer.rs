@@ -5,7 +5,7 @@ use std::{borrow::Cow, sync::Arc};
 
 use tempfile::{SpooledData, SpooledTempFile};
 
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 
 const COPY_SIZE: usize = 64 * 1024;
 
@@ -58,7 +58,7 @@ impl TextBufferOptions {
 /// let mut bytes = Vec::new();
 /// text.copy_to(&mut bytes)?;
 /// assert_eq!(text.into_string()?, "👩🏽‍💻 é");
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 #[derive(Debug)]
 pub struct TextBuffer {
@@ -75,7 +75,7 @@ pub struct TextBuffer {
 /// use textforge::api::{TextBuffer, TextBufferOptions};
 /// let buffer = TextBuffer::from_text("é", TextBufferOptions::new(1, std::env::temp_dir()))?;
 /// assert_eq!(buffer.into_string()?, "é");
-/// # Ok::<(), textforge::utils::errors::TextForgeError>(())
+/// # Ok::<(), textforge::errors::TextForgeError>(())
 /// ```
 #[derive(Debug)]
 enum MaterializedText {

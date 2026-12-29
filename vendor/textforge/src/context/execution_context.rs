@@ -1,9 +1,9 @@
 use crate::{
-    parser::resolve_var::TokenWrapper,
-    utils::errors::{
+    errors::{
         TextForgeError,
         TextForgeErrorCode::{self, VariableNotFound},
     },
+    parser::resolve_var::TokenWrapper,
 };
 use std::path::Path;
 use std::{borrow::Cow, collections::HashMap, sync::Arc};
@@ -16,6 +16,10 @@ use super::{
 pub enum VarValues {
     String(String),
     Usize(usize),
+    /// A boolean: what a condition (`[[ a > 1 ]]`), a predicate (`<<has "x">>`)
+    /// or a search without a match (`<<findpt "x">>`) gives. Read as text,
+    /// it is `true` or `false`.
+    Bool(bool),
     Token(TokenWrapper),
 }
 
@@ -111,6 +115,7 @@ fn same_value(a: &VarValues, b: &VarValues) -> bool {
     match (a, b) {
         (VarValues::String(a), VarValues::String(b)) => a == b,
         (VarValues::Usize(a), VarValues::Usize(b)) => a == b,
+        (VarValues::Bool(a), VarValues::Bool(b)) => a == b,
         (VarValues::Token(a), VarValues::Token(b)) => {
             a.to_textforge_line() == b.to_textforge_line()
         }

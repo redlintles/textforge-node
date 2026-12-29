@@ -6,9 +6,9 @@
 mod common {
     use crate::{
         context::execution_context::GlobalExecutionContext,
+        errors::TextForgeErrorCode,
         parser::params::TextForgeParamTypes,
         tokens::{InstructionMethods, transforms::atb::Atb},
-        utils::errors::TextForgeErrorCode,
     };
 
     #[test]
@@ -150,9 +150,9 @@ mod common {
 mod bytecode {
     use crate::{
         context::execution_context::GlobalExecutionContext,
+        errors::TextForgeError,
         parser::params::TextForgeParamTypes,
         tokens::{InstructionMethods, transforms::atb::Atb},
-        utils::errors::TextForgeError,
     };
 
     // Helper: encode a param in the exact format that TextForgeParamTypes::from_bytecode expects:

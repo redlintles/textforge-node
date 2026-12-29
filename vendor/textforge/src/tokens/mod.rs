@@ -98,6 +98,7 @@
 //! | [`jsone`](transforms::jsone::Jsone) | `jsone;` | Escape as a JSON string. |
 //! | [`jsonu`](transforms::jsonu::Jsonu) | `jsonu;` | Unescape a JSON string. |
 //! | [`unorm`](transforms::unorm::Unorm) | `unorm {mode};` | Normalize Unicode to `nfc`, `nfd`, `nfkc` or `nfkd`. |
+//! | [`tasc`](transforms::tasc::Tasc) | `tasc;` | Turn Latin letters with modifiers into ASCII letters and expand Latin ligatures. |
 //!
 //! ### Lines (line numbers start at 0)
 //!
@@ -159,7 +160,7 @@
 use std::borrow::Cow;
 
 use crate::context::execution_context::GlobalExecutionContext;
-use crate::utils::errors::TextForgeError;
+use crate::errors::TextForgeError;
 
 use crate::parser::params::TextForgeParamTypes;
 
@@ -205,6 +206,15 @@ pub trait InstructionMethods: InstructionMethodsClone + Send + Sync {
     /// ```
     fn supports_preparation(&self) -> bool {
         false
+    }
+
+    /// The parameter (counted without literal words such as `=`) that keeps
+    /// the type of its value: when it is one `[[ ]]`, `<< >>` or `{{ }}` that
+    /// gives a boolean, the instruction receives the boolean instead of the
+    /// text `true`. `var`, `val` and `mutv` use it for the value they store.
+    #[doc(hidden)]
+    fn typed_value_param(&self) -> Option<usize> {
+        None
     }
 
     /// get_string_repr

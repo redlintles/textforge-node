@@ -2,7 +2,7 @@
 
 [![crates.io](https://img.shields.io/crates/v/textforge.svg)](https://crates.io/crates/textforge)
 [![docs.rs](https://img.shields.io/docsrs/textforge)](https://docs.rs/textforge)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL%203.0-blue.svg)](LICENSE)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 
 A small language for **text-processing pipelines**, written in Rust. A pipeline
 is a list of single-purpose instructions applied to a text in order: the output
@@ -58,7 +58,7 @@ Library (Rust 1.89 or newer):
 
 ```toml
 [dependencies]
-textforge = "0.4.0"
+textforge = "0.5.0"
 ```
 
 Command-line program `txf`:
@@ -115,7 +115,8 @@ every line break; `--chomp` sets the final line break of the input aside and
 puts it back on the result, so `dll` or `ate` act on the last visible
 character. `--debug` prints each step, and `--watch` records metrics into a
 JSON report. `txf compile` writes bytecode, `txf decompile` writes it back as
-text and `txf check` loads pipelines without running them. Errors are printed
+text and `txf check` validates pipelines without running them, listing every
+problem with its line ([pipeline validation](docs/pipeline-validation.md)). Errors are printed
 on stderr as a report with the error's kind, the trace of instructions that
 led to it, their file and line, and the parameters of the one that failed;
 the exit status says which step failed.
@@ -144,10 +145,12 @@ raw 'old name' 'new name';   // like this
 // single quotes are literal. See docs/text-syntax.md.
 raw "\s+" "\n";
 
-// {{name}} reads a variable or a built-in; [[ ... ]] evaluates an expression.
+// {{name}} reads a variable or a built-in; [[ ... ]] evaluates an expression;
+// <<name args>> calls a function on the current text.
 var who = 'world';
 ate ', {{who}}!';
 atb '[[__LINES__]] lines: ';
+ate ' (<<count "ERROR">> errors, first on line <<findln "ERROR">>)';
 
 // Blocks collect instructions and run them later.
 blk tidy assoc tbs;
@@ -169,9 +172,16 @@ onln 0 apply tua;
   text means the last item. Patterns are regular expressions, and `$` in a
   replacement inserts a capture group (`$$` is a literal `$`). See
   [indices, ranges and replacement text](docs/indices-and-ranges.md).
-- `{{` `}}` `[[` `]]` that form no variable read or expression are ordinary
-  text, so JSON and regex classes such as `[[:alpha:]]` need no escaping; write
-  `\{{name}}` to print a marker literally ([text syntax](docs/text-syntax.md)).
+- `{{` `}}` `[[` `]]` `<<` `>>` that form no variable read, expression or
+  function call are ordinary text, so JSON and regex classes such as
+  `[[:alpha:]]` need no escaping; write `\{{name}}` or `\<<name>>` to print a
+  marker literally ([text syntax](docs/text-syntax.md)).
+- Functions (`<<count "x">>`, `<<getln 2>>`, `<<has "x">>`, …) return an
+  integer, a text or a boolean about the text the instruction receives; an
+  unknown function fails when the pipeline is loaded
+  ([functions](docs/functions.md)). Values are integers, text and booleans
+  ([values and types](docs/types.md)); a search that finds nothing gives
+  `false`.
 - `end` stops the innermost running block (`cblk`) or loop (`iter`); outside
   both it stops the pipeline.
 - Built-in variables: `__PIPELINE_NAME__`, `__TEXTFORGE_VERSION__`,
@@ -268,6 +278,7 @@ The same index, with links to each instruction's documentation, is on
 | `jsone` | `jsone;` | Escape as a JSON string. |
 | `jsonu` | `jsonu;` | Unescape a JSON string. |
 | `unorm` | `unorm {mode};` | Normalize Unicode to `nfc`, `nfd`, `nfkc` or `nfkd`. |
+| `tasc` | `tasc;` | Turn Latin letters with modifiers into ASCII letters and expand Latin ligatures. |
 
 ### Lines (line numbers start at 0)
 
@@ -383,4 +394,14 @@ adding an instruction is described in its section 12.
 
 ## License
 
-[GPL-3.0](LICENSE): derived works must remain open source.
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or
+  <https://www.apache.org/licenses/LICENSE-2.0>)
+- MIT license ([LICENSE-MIT](LICENSE-MIT) or <https://opensource.org/licenses/MIT>)
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.

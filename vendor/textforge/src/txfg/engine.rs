@@ -6,12 +6,12 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-use textforge::{
+use crate::{
     api::{
         ExecutionProfile, Limits,
         processor::{TextForgeProcessor, TextForgeProcessorMethods},
     },
-    utils::errors::{TextForgeError, TextForgeErrorCode},
+    errors::{TextForgeError, TextForgeErrorCode},
 };
 
 /// Largest text a round may produce (`rpt`, `padl`, `padr`).

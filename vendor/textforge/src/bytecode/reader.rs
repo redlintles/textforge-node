@@ -6,16 +6,14 @@ use std::{
 };
 
 use crate::{
+    errors::{TextForgeError, TextForgeErrorCode},
+    eval::expr::is_numeric_template,
     globals::table::{QuerySource, QueryTarget, SyntaxToken, TOKEN_TABLE, TargetValue},
     parser::{
         params::TextForgeParamTypes,
         resolve_var::{TokenWrapper, ValType},
     },
-    utils::{
-        errors::{TextForgeError, TextForgeErrorCode},
-        expr::is_numeric_template,
-        validations::check_file_path,
-    },
+    utils::validations::check_file_path,
 };
 
 const PARAM_STRING: u32 = 0x01;
@@ -346,6 +344,66 @@ const IN_MEMORY_LIMIT: u64 = 64 * 1024 * 1024;
 /// Read a complete bytecode pipeline held in memory (a file `ppjn` joins).
 pub(crate) fn read_bytecode_from_bytes(bytes: &[u8]) -> Result<Vec<TokenWrapper>, TextForgeError> {
     read_pipeline(&mut Cursor::new(bytes))
+}
+
+/// Decode the instructions of a bytecode pipeline one by one, for validation:
+/// an instruction that cannot be decoded gives its error and the next one is
+/// still read, since each record starts with its size. The outer error is a
+/// header that is not TextForge bytecode, or a record whose size runs past
+/// the end of the bytes (nothing after it can be found).
+pub(crate) fn read_bytecode_records(
+    bytes: &[u8],
+) -> Result<Vec<Result<TokenWrapper, TextForgeError>>, TextForgeError> {
+    let mut reader = Cursor::new(bytes);
+    let magic_number = read_exact::<8>(&mut reader, "bytecode header")?;
+    if magic_number != crate::parser::joins::BYTECODE_MAGIC {
+        return Err(TextForgeError::new(
+            TextForgeErrorCode::FileReadingError("this is not a TextForge bytecode file: it does not start with the TextForge magic number".into()),
+            "bytecode file",
+            "",
+        ));
+    }
+    let protocol_version = u64::from_be_bytes(read_exact::<8>(&mut reader, "bytecode header")?);
+    if protocol_version != 1 {
+        return Err(TextForgeError::new(
+            TextForgeErrorCode::BytecodeParsingError(format!("unsupported bytecode protocol version {protocol_version}; this version of TextForge reads version 1").into()),
+            "bytecode file",
+            protocol_version.to_string(),
+        ));
+    }
+    let count = u32::from_be_bytes(read_exact::<4>(&mut reader, "bytecode header")?);
+    let mut offset = 20usize;
+    let mut records = Vec::new();
+    for index in 0..count {
+        let truncated = || {
+            TextForgeError::new(
+                TextForgeErrorCode::BytecodeParsingError(
+                    format!(
+                        "the header announces {count} instructions, but the file ends inside instruction {index}"
+                    )
+                    .into(),
+                ),
+                "bytecode file",
+                "",
+            )
+        };
+        let size = bytes
+            .get(offset..offset + 8)
+            .and_then(|size| size.try_into().ok())
+            .map(u64::from_be_bytes)
+            .ok_or_else(truncated)?;
+        let end = usize::try_from(size)
+            .ok()
+            .and_then(|size| offset.checked_add(8)?.checked_add(size))
+            .filter(|end| *end <= bytes.len())
+            .ok_or_else(truncated)?;
+        records.push(
+            read_instructions(&mut Cursor::new(&bytes[offset..end]), 1)
+                .and_then(|mut decoded| decoded.pop().ok_or_else(truncated)),
+        );
+        offset = end;
+    }
+    Ok(records)
 }
 
 /// Header, then instructions.

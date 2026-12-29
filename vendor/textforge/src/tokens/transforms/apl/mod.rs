@@ -1,8 +1,9 @@
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::TextForgeError,
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
-    utils::{errors::TextForgeError, lines::invalid, validations::check_vec_len},
+    utils::{lines::invalid, validations::check_vec_len},
 };
 use std::borrow::Cow;
 

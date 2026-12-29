@@ -8,7 +8,7 @@ use crate::tokens::InstructionMethods;
 
 use crate::parser::params::TextForgeParamTypes;
 
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 use crate::utils::validations::check_vec_len;
 
 /// `jsonu;` — Unescape a JSON string.
@@ -60,7 +60,7 @@ impl InstructionMethods for Jsonu {
                 "the text is not a JSON string literal; `jsonu` expects a quoted, escaped string such as \"a\\nb\"".into(),
             ),
                     "jsonu",
-                    crate::utils::errors::input_excerpt(&input),
+                    crate::errors::input_excerpt(&input),
                 )
             })?;
             let start = result.as_ptr() as usize - input.as_ptr() as usize;
@@ -73,7 +73,7 @@ impl InstructionMethods for Jsonu {
                     "the text is not a JSON string literal; `jsonu` expects a quoted, escaped string such as \"a\\nb\"".into(),
                 ),
                 "jsonu",
-                crate::utils::errors::input_excerpt(&input),
+                crate::errors::input_excerpt(&input),
             )
         })?;
         Ok(result.into())

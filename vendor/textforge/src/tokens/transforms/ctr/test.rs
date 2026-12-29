@@ -5,10 +5,10 @@ mod tests {
     use std::borrow::Cow;
 
     use crate::context::execution_context::GlobalExecutionContext;
+    use crate::errors::{TextForgeError, TextForgeErrorCode};
     use crate::parser::params::TextForgeParamTypes;
     use crate::tokens::InstructionMethods;
     use crate::tokens::transforms::ctr::Ctr;
-    use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
 
     #[test]
     fn params_accepts_valid_range() {
@@ -130,7 +130,7 @@ mod tests {
 
         let got = t.set_params(&params);
 
-        let expected = Err(crate::utils::errors::TextForgeError::new(
+        let expected = Err(crate::errors::TextForgeError::new(
             TextForgeErrorCode::InvalidParameters(
                 "parameter 1 (`start`) must be a non-negative integer, but it is text".into(),
             ),
@@ -215,7 +215,7 @@ mod tests {
                 .unwrap_err();
             assert!(matches!(
                 error.error_code,
-                crate::utils::errors::TextForgeErrorCode::IndexOutOfRange(_)
+                crate::errors::TextForgeErrorCode::IndexOutOfRange(_)
             ));
             let token = Ctr::new(1, 9).unwrap();
             assert_eq!(token.transform("aa bb".into(), None).unwrap(), "aa Bb");

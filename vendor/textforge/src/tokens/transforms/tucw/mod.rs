@@ -6,11 +6,9 @@ use std::borrow::Cow;
 use crate::context::execution_context::GlobalExecutionContext;
 use crate::parser::params::TextForgeParamTypes;
 use crate::{
+    errors::TextForgeError,
     tokens::InstructionMethods,
-    utils::{
-        errors::TextForgeError,
-        validations::{check_index_against_words, check_vec_len},
-    },
+    utils::validations::{check_index_against_words, check_vec_len},
 };
 /// `tucw {index};` — Uppercase word `index`.
 ///

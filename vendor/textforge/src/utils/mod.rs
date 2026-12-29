@@ -1,13 +1,18 @@
-//! Errors and helpers. [`errors`] is the part most users need; the other
-//! modules are support code for the engine and for custom instructions.
+//! Helpers: support code for the engine and for custom instructions. Errors
+//! are in [`crate::errors`].
 #[doc(hidden)]
 pub mod apply;
+/// Old path of [`crate::cli`], kept so existing code still compiles; it
+/// will be removed in 1.0.
 #[cfg(feature = "cli")]
-pub mod cli;
-pub mod errors;
+pub use crate::cli;
+/// Old path of [`crate::errors`], kept so existing code still compiles; it
+/// will be removed in 1.0.
+pub use crate::errors;
 
+/// Old path of [`crate::eval::expr`], kept so existing code still compiles.
 #[doc(hidden)]
-pub mod expr;
+pub use crate::eval::expr;
 #[doc(hidden)]
 pub mod regexes;
 #[doc(hidden)]
@@ -23,4 +28,3 @@ pub(crate) mod lines;
 
 pub(crate) mod allocation;
 pub(crate) mod sections;
-pub(crate) mod template;

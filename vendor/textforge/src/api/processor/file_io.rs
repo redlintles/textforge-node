@@ -8,7 +8,7 @@ use std::{
 };
 
 use super::{TextForgeProcessor, TextForgeProcessorMethods};
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 
 /// Read a document once, then transfer its allocation into a validated UTF-8 string.
 /// File's `read_to_end` uses size information when available; wrapping it in a

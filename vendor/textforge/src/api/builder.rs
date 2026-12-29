@@ -3,8 +3,8 @@
 //! [`TextForgeBuilderMethods`].
 use crate::{
     api::{TextForgeBlockMethods, TextForgeBuilderMethods, TextForgeConditionalMethods},
+    errors::TextForgeError,
     parser::resolve_var::TokenWrapper,
-    utils::errors::TextForgeError,
 };
 
 pub(crate) mod tree;

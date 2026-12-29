@@ -6,6 +6,7 @@
 mod common {
     use crate::{
         context::execution_context::{GlobalContextMethods, GlobalExecutionContext},
+        errors::TextForgeErrorCode,
         parser::params::TextForgeParamTypes,
         parser::resolve_var::TokenWrapper,
         tokens::{
@@ -13,7 +14,6 @@ mod common {
             instructions::blk::Blk,
             transforms::{atb::Atb, dlf::Dlf},
         },
-        utils::errors::TextForgeErrorCode,
     };
 
     // Small helper: builds the exact `Vec<TextForgeParamTypes>` a `blk name assoc <token>;`

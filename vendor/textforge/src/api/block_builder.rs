@@ -4,10 +4,10 @@ use super::{builder::tree::Node, conditional_builder::ConditionalBuilderEach};
 use crate::tokens::instructions::ifdc::Ifdc;
 use crate::{
     api::{TextForgeBuilderMethods, TextForgeConditionalMethods},
+    errors::TextForgeError,
     parser::params::TextForgeParamTypes,
     parser::resolve_var::TokenWrapper,
     tokens::{InstructionMethods, instructions::blk::Blk},
-    utils::errors::TextForgeError,
 };
 
 /// Collects a block body and lowers each child to one `blk` instruction.

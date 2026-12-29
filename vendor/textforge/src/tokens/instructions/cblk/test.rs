@@ -6,12 +6,12 @@
 mod common {
     use crate::{
         context::execution_context::{GlobalContextMethods, GlobalExecutionContext},
+        errors::TextForgeErrorCode,
         parser::{
             params::TextForgeParamTypes,
             resolve_var::{TokenWrapper, ValType},
         },
         tokens::{InstructionMethods, instructions::cblk::Cblk, transforms::atb::Atb},
-        utils::errors::TextForgeErrorCode,
     };
 
     #[test]

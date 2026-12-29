@@ -6,9 +6,8 @@ use std::borrow::Cow;
 use regex::Regex;
 
 use crate::{
-    context::execution_context::GlobalExecutionContext,
-    tokens::InstructionMethods,
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    context::execution_context::GlobalExecutionContext, errors::TextForgeError,
+    tokens::InstructionMethods, utils::validations::check_vec_len,
 };
 
 use crate::parser::params::TextForgeParamTypes;
@@ -122,7 +121,7 @@ impl InstructionMethods for Rlw {
         let pattern_payload = parse_args!(params, 0, String, "pattern");
 
         self.pattern = Regex::new(&pattern_payload)
-            .map_err(|error| crate::utils::errors::regex_error("rlw", &pattern_payload, error))?;
+            .map_err(|error| crate::errors::regex_error("rlw", &pattern_payload, error))?;
 
         self.text_to_replace = parse_args!(params, 1, String, "replacement");
 

@@ -5,13 +5,11 @@ use crate::{
         debug_trace::within,
         execution_context::{GlobalContextMethods, GlobalExecutionContext, VarEntry, VarValues},
     },
+    errors::{TextForgeError, TextForgeErrorCode},
     parse_args,
     parser::{params::TextForgeParamTypes, resolve_var::TokenWrapper},
     tokens::InstructionMethods,
-    utils::{
-        errors::{TextForgeError, TextForgeErrorCode},
-        validations::check_vec_len,
-    },
+    utils::validations::check_vec_len,
 };
 
 #[cfg(feature = "test_access")]

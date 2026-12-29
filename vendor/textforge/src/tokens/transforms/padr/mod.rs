@@ -5,9 +5,10 @@ use std::borrow::Cow;
 
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::TextForgeError,
     tokens::InstructionMethods,
     utils::transforms::{push_padding, reserve_padding},
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    utils::validations::check_vec_len,
 };
 
 use crate::parser::params::TextForgeParamTypes;

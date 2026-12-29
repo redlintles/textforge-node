@@ -8,7 +8,7 @@ use crate::tokens::InstructionMethods;
 
 use crate::parser::params::TextForgeParamTypes;
 
-use crate::utils::errors::{TextForgeError, TextForgeErrorCode};
+use crate::errors::{TextForgeError, TextForgeErrorCode};
 use crate::utils::validations::check_vec_len;
 
 /// `jsone;` — Escape as a JSON string.
@@ -58,7 +58,7 @@ impl InstructionMethods for Jsone {
                     format!("the text could not be escaped as a JSON string: {error}").into(),
                 ),
                 "jsone",
-                crate::utils::errors::input_excerpt(&input),
+                crate::errors::input_excerpt(&input),
             )
         })?;
 

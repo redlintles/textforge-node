@@ -4,7 +4,7 @@ use crate::{
         builtins::CurrentText,
         execution_context::{GlobalContextMethods, GlobalExecutionContext, VarEntry, VarValues},
     },
-    utils::expr::interpolate_with,
+    eval::expr::interpolate_with,
 };
 
 fn context() -> GlobalExecutionContext {

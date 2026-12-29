@@ -3,10 +3,10 @@
 #[cfg(test)]
 mod tests {
     use crate::context::execution_context::GlobalExecutionContext;
+    use crate::errors::TextForgeErrorCode;
     use crate::parser::params::TextForgeParamTypes;
     use crate::tokens::InstructionMethods;
     use crate::tokens::transforms::padl::Padl;
-    use crate::utils::errors::TextForgeErrorCode;
 
     #[test]
     fn get_string_repr_is_padl() {
@@ -104,7 +104,7 @@ mod tests {
         let got = t.set_params(&params);
 
         // parse_args! returns InvalidParameters naming the parameter
-        let expected = Err(crate::utils::errors::TextForgeError::new(
+        let expected = Err(crate::errors::TextForgeError::new(
             TextForgeErrorCode::InvalidParameters(
                 "parameter 1 (`text`) must be text, but it is a number".into(),
             ),
@@ -121,8 +121,8 @@ mod tests {
     #[cfg(feature = "bytecode")]
     mod bytecode_tests {
         use super::*;
+        use crate::errors::TextForgeErrorCode;
         use crate::parser::params::TextForgeParamTypes;
-        use crate::utils::errors::TextForgeErrorCode;
 
         #[test]
         fn get_opcode_is_2f() {
@@ -198,7 +198,7 @@ mod tests {
 
             let got = t.set_params(&params_as_emitted_by_to_bytecode_today);
 
-            let expected = Err(crate::utils::errors::TextForgeError::new(
+            let expected = Err(crate::errors::TextForgeError::new(
                 TextForgeErrorCode::InvalidParameters(
                     "parameter 1 (`text`) must be text, but it is a number".into(),
                 ),
@@ -219,8 +219,8 @@ mod tests {
                     .unwrap_err();
                 assert!(matches!(
                     error.error_code,
-                    crate::utils::errors::TextForgeErrorCode::LimitExceededError(_)
-                        | crate::utils::errors::TextForgeErrorCode::ValidationError(_)
+                    crate::errors::TextForgeErrorCode::LimitExceededError(_)
+                        | crate::errors::TextForgeErrorCode::ValidationError(_)
                 ));
             }
         }

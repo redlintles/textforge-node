@@ -1,12 +1,10 @@
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::{TextForgeError, TextForgeErrorCode},
     parse_args,
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
-    utils::{
-        errors::{TextForgeError, TextForgeErrorCode},
-        validations::check_vec_len,
-    },
+    utils::validations::check_vec_len,
 };
 use std::borrow::Cow;
 
@@ -70,10 +68,10 @@ impl InstructionMethods for Rmapd {
         let regex = if let Some(regex) = cache.get(&pattern) {
             regex.clone()
         } else {
-            let regex =
-                std::sync::Arc::new(regex::Regex::new(&pattern).map_err(|error| {
-                    crate::utils::errors::regex_error("rmapd", &pattern, error)
-                })?);
+            let regex = std::sync::Arc::new(
+                regex::Regex::new(&pattern)
+                    .map_err(|error| crate::errors::regex_error("rmapd", &pattern, error))?,
+            );
             // Bound memory for interpolated patterns; constants retain their prepared regex.
             if cache.len() >= 64 {
                 cache.clear();

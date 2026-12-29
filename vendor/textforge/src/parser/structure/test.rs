@@ -1,11 +1,11 @@
 use super::rules::{NestingRule, Parameter, SignatureRule};
 use super::*;
 use crate::{
+    errors::TextForgeErrorCode,
     tokens::{
         instructions::{blk::Blk, ifdc::Ifdc},
         transforms::atb::Atb,
     },
-    utils::errors::TextForgeErrorCode,
 };
 
 /// Example policy used to verify extension without changing traversal/lowering.

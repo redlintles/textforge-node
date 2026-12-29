@@ -1,9 +1,9 @@
 use crate::{
     context::execution_context::GlobalExecutionContext,
+    errors::{TextForgeError, TextForgeErrorCode},
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
     utils::{
-        errors::{TextForgeError, TextForgeErrorCode},
         lines::{invalid, lines},
         validations::check_vec_len,
     },
@@ -91,12 +91,12 @@ impl InstructionMethods for Inl {
                     format!(
                         "cannot insert before line {}: the text has {} (insert before 0 to {count}; {count} appends)",
                         self.line,
-                        crate::utils::errors::plural(count, "line")
+                        crate::errors::plural(count, "line")
                     )
                     .into(),
                 ),
                 "inl",
-                crate::utils::errors::input_excerpt(&input),
+                crate::errors::input_excerpt(&input),
             ));
         }
         Ok(crate::utils::allocation::insert_line(

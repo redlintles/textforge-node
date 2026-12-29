@@ -2,8 +2,8 @@
 //! the text contains a given value.
 use super::builder::tree::Node;
 use crate::{
-    api::TextForgeBuilderMethods, parser::params::TextForgeParamTypes,
-    parser::resolve_var::TokenWrapper, tokens::InstructionMethods, utils::errors::TextForgeError,
+    api::TextForgeBuilderMethods, errors::TextForgeError, parser::params::TextForgeParamTypes,
+    parser::resolve_var::TokenWrapper, tokens::InstructionMethods,
 };
 
 /// Wraps each child separately; the condition is re-evaluated for every child.

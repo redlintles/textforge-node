@@ -9,14 +9,12 @@ use std::{
 };
 use textforge::{
     api::processor::{TextForgeProcessor, TextForgeProcessorMethods},
-    utils::{
-        cli::{
-            PipelineFormat, ProfileOptions, ReadMode, load_pipeline, process_input,
-            process_with_watchers, resolve_profile, split_final_newline, watch_metrics,
-            write_output,
-        },
-        errors::{TextForgeError, TextForgeErrorCode},
+    cli::{
+        PipelineFormat, ProfileOptions, ReadMode, load_pipeline, process_input, process_stream,
+        process_with_watchers, resolve_profile, split_final_newline, watch_metrics, write_output,
+        write_output_with,
     },
+    errors::{TextForgeError, TextForgeErrorCode},
 };
 
 /// Help heading of the profile and limit flags.
@@ -131,8 +129,8 @@ fn build_cli() -> Command {
         )
         .subcommand(
             Command::new("check")
-                .about("Load pipelines without running them and report problems")
-                .long_about("Load pipelines without running them: parse them, validate every instruction and load joined pipelines. Prints one line per pipeline; the exit status is 3 when any fails.")
+                .about("Validate pipelines without running them and report every problem")
+                .long_about("Validate pipelines without running them: every line that does not load, literal parameters the instruction rejects (an invalid regex), expressions that cannot work, unknown functions, variables, blocks and maps never defined, `val` defined again, and warnings for likely mistakes (a variable used before it is defined, instructions after `end`). Text and bytecode are told apart by their first bytes. Problems go to standard error, one per line with its line or instruction; standard output has one summary line per pipeline. The exit status is 3 when any pipeline has an error, or a warning with --strict. See docs/pipeline-validation.md.")
                 .arg(
                     Arg::new("pipelines")
                         .value_name("PIPELINE")
@@ -140,6 +138,12 @@ fn build_cli() -> Command {
                         .num_args(1..)
                         .value_parser(value_parser!(PathBuf))
                         .help("Pipeline files, text or bytecode"),
+                )
+                .arg(
+                    Arg::new("strict")
+                        .long("strict")
+                        .action(ArgAction::SetTrue)
+                        .help("Fail on warnings too"),
                 ),
         )
         .subcommand(
@@ -336,7 +340,7 @@ Examples:
   txf -f trim.tft -r line -i log.txt            run it on every line
   txf -f clean.tft -i in.txt -d                 show each step instead of the result
   txf compile clean.textforge                   write clean.textforgebc
-  txf check *.textforge                         load pipelines without running them
+  txf check *.textforge                         validate pipelines without running them
   txf config show                               print the effective profile
 
 Exit status:
@@ -418,8 +422,27 @@ fn run() -> Result<(), Failure> {
             "txf: reading the text from standard input; end it with Ctrl-D (Ctrl-Z, Enter on Windows) or give a file with --input"
         );
     }
-    let data = read_input(input).map_err(at(Stage::Io))?;
     let chomp = matches.get_flag("chomp") && *read_mode != ReadMode::Line;
+    // Line and chunk modes read the input as it comes and write each result
+    // as soon as its piece has run. Up to 0.4.0 they read the whole input
+    // first and wrote the whole result at the end.
+    if *read_mode != ReadMode::All && matches.get_one::<PathBuf>("watch_report").is_none() {
+        let result = stream(
+            &mut processor,
+            &id,
+            input,
+            output,
+            *read_mode,
+            chomp,
+            debug,
+            &mut stdout,
+        );
+        return match result {
+            Err(_) if stdout.closed => Ok(()),
+            result => result,
+        };
+    }
+    let data = read_input(input).map_err(at(Stage::Io))?;
     let mut data = data;
     let final_newline = match chomp {
         true => {
@@ -479,6 +502,57 @@ fn run() -> Result<(), Failure> {
     Ok(())
 }
 
+/// Line and chunk modes: run the pipeline on each piece of the input as it
+/// is read (`cli::process_stream`). An output file is written
+/// atomically, so a run that fails leaves it as it was; on standard output the
+/// results of the pieces before the failure have already been printed.
+#[allow(clippy::too_many_arguments)]
+fn stream(
+    processor: &mut TextForgeProcessor,
+    id: &str,
+    input: Option<&PathBuf>,
+    output: Option<&PathBuf>,
+    read_mode: ReadMode,
+    chomp: bool,
+    debug: bool,
+    stdout: &mut Stdout,
+) -> Result<(), Failure> {
+    let source = open_input(input).map_err(at(Stage::Io))?;
+    let name = match input {
+        Some(path) => format!("the input file `{}`", path.display()),
+        None => "standard input".to_owned(),
+    };
+    let input_file = input.map(PathBuf::as_path);
+    // Errors of reading and writing name `txf`; those of the pipeline name
+    // the piece (`input line 3 › …`).
+    let staged = |error: TextForgeError| {
+        let stage = if error.instruction == "txf" {
+            Stage::Io
+        } else {
+            Stage::Run
+        };
+        Failure { stage, error }
+    };
+    let run = |sink: &mut dyn Write, log: Option<&mut dyn Write>| {
+        process_stream(
+            processor, id, source, read_mode, chomp, input_file, &name, sink, log,
+        )
+    };
+    match output {
+        Some(path) => {
+            let log = debug.then_some(stdout as &mut dyn Write);
+            write_output_with(path, |sink| run(sink, log)).map_err(staged)
+        }
+        // With --debug the trace goes to standard output and the results do
+        // not, as in --read-mode all.
+        None if debug => run(&mut io::sink(), Some(stdout)).map_err(staged),
+        None => {
+            let mut sink = io::BufWriter::with_capacity(64 * 1024, stdout);
+            run(&mut sink, None).map_err(staged)
+        }
+    }
+}
+
 /// `txf compile` (from text) and `txf decompile` (from bytecode): load the
 /// pipeline in `from` and write it in the other format.
 fn convert(
@@ -509,8 +583,10 @@ fn convert(
     .map_err(at(Stage::Io))
 }
 
-/// `txf check`: load every pipeline and report each on its own line.
+/// `txf check`: validate every pipeline (`api::validation`) and report each
+/// problem on standard error and one summary line per pipeline.
 fn check(matches: &clap::ArgMatches, stdout: &mut Stdout) -> Result<(), Failure> {
+    let strict = matches.get_flag("strict");
     let (mut total, mut failed) = (0, 0);
     for path in matches
         .get_many::<PathBuf>("pipelines")
@@ -518,23 +594,34 @@ fn check(matches: &clap::ArgMatches, stdout: &mut Stdout) -> Result<(), Failure>
         .flatten()
     {
         total += 1;
-        let mut processor = TextForgeProcessor::new();
-        let loaded = load_pipeline(&mut processor, path, None)
-            .and_then(|id| processor.get_transform_vec(&id).map(|tokens| tokens.len()));
-        match loaded {
-            Ok(count) => {
-                let plural = if count == 1 { "" } else { "s" };
-                print_result(
-                    stdout,
-                    &format!("{}: ok, {count} instruction{plural}\n", path.display()),
-                )
-                .map_err(at(Stage::Io))?;
-            }
+        let report = match textforge::api::validation::validate_file(path) {
+            Ok(report) => report,
             Err(error) => {
                 failed += 1;
                 eprintln!("{}: {error}", path.display());
+                continue;
             }
+        };
+        for diagnostic in &report.diagnostics {
+            eprintln!("{}: {diagnostic}", path.display());
         }
+        let errors = report.errors().count();
+        let warnings = report.warnings().count();
+        let count = report.instructions;
+        let plural = |n: usize, word: &str| format!("{n} {word}{}", if n == 1 { "" } else { "s" });
+        let summary = match (errors, warnings) {
+            (0, 0) => format!("ok, {}", plural(count, "instruction")),
+            (0, w) => format!(
+                "ok, {}, {}",
+                plural(count, "instruction"),
+                plural(w, "warning")
+            ),
+            (e, w) => format!("{}, {}", plural(e, "error"), plural(w, "warning")),
+        };
+        if errors > 0 || (strict && warnings > 0) {
+            failed += 1;
+        }
+        print_result(stdout, &format!("{}: {summary}\n", path.display())).map_err(at(Stage::Io))?;
     }
     if failed == 0 {
         return Ok(());
@@ -543,7 +630,7 @@ fn check(matches: &clap::ArgMatches, stdout: &mut Stdout) -> Result<(), Failure>
         stage: Stage::Load,
         error: TextForgeError::new(
             TextForgeErrorCode::ValidationError(
-                format!("{failed} of {total} pipelines could not be loaded").into(),
+                format!("{failed} of {total} pipelines did not pass validation").into(),
             ),
             Cow::from("txf check"),
             Cow::from(""),
@@ -574,6 +661,32 @@ fn is_dash(path: &Path) -> bool {
 }
 
 /// The text of the input file, or of standard input without one.
+/// The input to read as a stream: the file, or standard input.
+fn open_input(path: Option<&PathBuf>) -> Result<Box<dyn Read>, TextForgeError> {
+    let Some(path) = path else {
+        return Ok(Box::new(io::stdin().lock()));
+    };
+    if !path.exists() {
+        return Err(TextForgeError::new(
+            TextForgeErrorCode::FileNotFound(
+                format!("the input file `{}` does not exist", path.display()).into(),
+            ),
+            Cow::from("txf"),
+            Cow::from(path.display().to_string()),
+        ));
+    }
+    let file = OpenOptions::new().read(true).open(path).map_err(|e| {
+        TextForgeError::new(
+            TextForgeErrorCode::FileOpeningError(
+                format!("cannot open the input file `{}`: {e}", path.display()).into(),
+            ),
+            Cow::from("txf"),
+            Cow::from(path.display().to_string()),
+        )
+    })?;
+    Ok(Box::new(file))
+}
+
 fn read_input(path: Option<&PathBuf>) -> Result<String, TextForgeError> {
     let Some(path) = path else {
         let mut text = String::new();

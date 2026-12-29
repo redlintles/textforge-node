@@ -2,9 +2,10 @@ use std::borrow::Cow;
 
 use crate::{
     context::execution_context::{GlobalContextMethods, GlobalExecutionContext},
+    errors::TextForgeError,
     parser::params::TextForgeParamTypes,
     tokens::InstructionMethods,
-    utils::{errors::TextForgeError, validations::check_vec_len},
+    utils::validations::check_vec_len,
 };
 
 #[cfg(feature = "test_access")]
@@ -75,7 +76,7 @@ impl InstructionMethods for End {
         context
             .ok_or_else(|| {
                 TextForgeError::new(
-                                crate::utils::errors::TextForgeErrorCode::RequiredContextError(
+                                crate::errors::TextForgeErrorCode::RequiredContextError(
                 "`end` needs an execution context to stop the pipeline; run it in a pipeline (TextForgeProcessor) instead of calling transform() without a context".into(),
             ),
             "end",

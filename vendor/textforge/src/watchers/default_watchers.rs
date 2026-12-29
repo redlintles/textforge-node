@@ -42,9 +42,12 @@ pub fn word_count_delta(ctx: WatcherContext) -> String {
     (after - before).to_string()
 }
 
-/// Number of lines of the current text.
+/// Number of lines of the current text, with the rules of `docs/lines.md`
+/// (as `__LINES__` and `<<lines>>`): CRLF, CR, LF, VT, FF, NEL, LS and PS end
+/// a line, and a final terminator belongs to its line. Up to 0.4.0 only LF and
+/// CRLF ended a line here (`str::lines`).
 pub fn line_count(ctx: WatcherContext) -> String {
-    ctx.current.lines().count().to_string()
+    crate::context::builtins::count_lines(&ctx.current).to_string()
 }
 
 /// Whether the current text is empty (`true` or `false`).
@@ -110,6 +113,29 @@ pub fn unique_char_count(ctx: WatcherContext) -> String {
     set.len().to_string()
 }
 
+/// A built-in watcher: its name (for `txf --watch` and the portable
+/// `Observers::set_builtin`) and its function.
+pub(crate) type Builtin = (&'static str, fn(WatcherContext) -> String);
+
+/// Every built-in watcher, in the order `txf --help` lists them.
+pub(crate) const BUILTINS: &[Builtin] = &[
+    ("current_len_bytes", current_len_bytes),
+    ("current_len_chars", current_len_chars),
+    ("byte_delta", byte_delta),
+    ("char_delta", char_delta),
+    ("word_count", word_count),
+    ("word_count_delta", word_count_delta),
+    ("line_count", line_count),
+    ("is_empty", is_empty),
+    ("is_unchanged", is_unchanged),
+    ("whitespace_count", whitespace_count),
+    ("digit_count", digit_count),
+    ("alpha_count", alpha_count),
+    ("uppercase_count", uppercase_count),
+    ("lowercase_count", lowercase_count),
+    ("unique_char_count", unique_char_count),
+];
+
 #[cfg(all(test, feature = "test_access"))]
 mod tests {
     use std::sync::Arc;
@@ -174,6 +200,18 @@ mod tests {
     fn test_line_count() {
         let c = ctx("", "linha1\nlinha2\nlinha3", "add_to_end");
         assert_eq!(line_count(c), "3");
+    }
+
+    /// Before 0.5.0, `a\rb` was one line here and two for `__LINES__`.
+    #[test]
+    fn line_count_follows_the_line_rules_of_the_language() {
+        for (text, lines) in [("a\rb", 2), ("a\u{2028}b\r\n", 2), ("a\r\n", 1), ("", 0)] {
+            assert_eq!(
+                line_count(ctx("", text, "n")),
+                lines.to_string(),
+                "{text:?}"
+            );
+        }
     }
 
     #[test]

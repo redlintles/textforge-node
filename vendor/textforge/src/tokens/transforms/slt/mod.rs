@@ -8,7 +8,7 @@ use crate::parser::params::TextForgeParamTypes;
 use crate::utils::validations::check_vec_len;
 use crate::{tokens::InstructionMethods, utils::validations::check_chunk_bound_indexes};
 
-use crate::utils::errors::TextForgeError;
+use crate::errors::TextForgeError;
 
 /// `slt {start} {end};` — Keep only the characters `start..=end`.
 ///

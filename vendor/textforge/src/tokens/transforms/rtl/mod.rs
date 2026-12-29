@@ -8,7 +8,7 @@ use crate::parser::params::TextForgeParamTypes;
 use crate::tokens::InstructionMethods;
 use crate::utils::validations::check_vec_len;
 
-use crate::utils::errors::TextForgeError;
+use crate::errors::TextForgeError;
 
 /// `rtl {times};` — Rotate the characters `times` positions to the left.
 ///

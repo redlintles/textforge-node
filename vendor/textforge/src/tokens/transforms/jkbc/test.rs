@@ -3,10 +3,10 @@
 #[cfg(test)]
 mod tests {
     use crate::context::execution_context::GlobalExecutionContext;
+    use crate::errors::TextForgeErrorCode;
     use crate::parser::params::TextForgeParamTypes;
     use crate::tokens::InstructionMethods;
     use crate::tokens::transforms::jkbc::Jkbc;
-    use crate::utils::errors::TextForgeErrorCode;
 
     #[test]
     fn get_string_repr_is_jkbc() {

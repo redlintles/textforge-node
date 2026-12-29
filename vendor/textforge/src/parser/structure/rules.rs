@@ -2,14 +2,12 @@
 //! Register a rule in `BUILTIN_RULES`; traversal and lowering require no changes.
 use crate::{
     context::builtins::check_definable,
+    errors::{TextForgeError, TextForgeErrorCode},
+    eval::expr::is_numeric_template,
     globals::table::{QuerySource, QueryTarget, SyntaxToken, TOKEN_TABLE, TargetValue},
     parser::{
         params::{MAX_DEPTH_ASSOC_PAYLOAD, MAX_DEPTH_NORMAL, TextForgeParamTypes},
         resolve_var::{TokenWrapper, ValType},
-    },
-    utils::{
-        errors::{TextForgeError, TextForgeErrorCode},
-        expr::is_numeric_template,
     },
 };
 
@@ -227,7 +225,7 @@ impl ValidationRule for SignatureRule {
                         format!(
                             "`{}` takes {}, but {} given",
                             instruction.name,
-                            crate::utils::errors::plural(expected.len(), "parameter"),
+                            crate::errors::plural(expected.len(), "parameter"),
                             if instruction.parameters.len() == 1 {
                                 "1 was".to_owned()
                             } else {
@@ -331,9 +329,7 @@ impl ValidationRule for JoinPathRule {
         }
         let literal = match instruction.parameters.first() {
             Some(Parameter::Literal(TextForgeParamTypes::String(path))) => {
-                !["{{", "}}", "[[", "]]"]
-                    .iter()
-                    .any(|marker| path.contains(marker))
+                !crate::eval::expr::has_markers(path)
             }
             _ => false,
         };
@@ -342,7 +338,7 @@ impl ValidationRule for JoinPathRule {
         } else {
             Err(TextForgeError::new(
                 TextForgeErrorCode::ValidationError(
-                    "`ppjn` needs a literal path: it is loaded with the pipeline, before any variable exists, so it cannot contain {{ }} or [[ ]]".into(),
+                    "`ppjn` needs a literal path: it is loaded with the pipeline, before any variable exists, so it cannot contain {{ }}, [[ ]] or << >>".into(),
                 ),
                 instruction.name,
                 "path",
@@ -351,17 +347,44 @@ impl ValidationRule for JoinPathRule {
     }
 }
 
+/// Function calls (`<<name args>>`) in text parameters name functions that
+/// exist and give them as many arguments as they take; literal arguments
+/// (patterns, indices) are valid. Checked when a pipeline is loaded, so a
+/// misspelled function fails before any text is processed.
+pub(super) struct FunctionCallRule;
+
+impl ValidationRule for FunctionCallRule {
+    fn check(
+        &self,
+        instruction: &InstructionView<'_>,
+        _context: ValidationContext,
+    ) -> Result<(), TextForgeError> {
+        for parameter in &instruction.parameters {
+            if let Parameter::Literal(TextForgeParamTypes::String(text)) = parameter
+                && text.as_bytes().windows(2).any(|pair| pair == b"<<")
+                && let Some(template) = crate::eval::template::Template::parse(text)
+            {
+                // The error names no instruction: the text reader names the line.
+                template.check()?;
+            }
+        }
+        Ok(())
+    }
+}
+
 pub(super) const BUILTIN_RULES: &[&dyn ValidationRule] = &[
     &NestingRule,
     &SignatureRule,
     &ReservedNameRule,
     &JoinPathRule,
+    &FunctionCallRule,
 ];
 
 /// Rules every parsed instruction must satisfy, whatever its origin (text or
 /// bytecode). Kept apart from [`BUILTIN_RULES`] so parsing does not start
 /// enforcing builder-only structure rules on existing pipelines.
-pub(super) const PARSE_RULES: &[&dyn ValidationRule] = &[&ReservedNameRule, &JoinPathRule];
+pub(super) const PARSE_RULES: &[&dyn ValidationRule] =
+    &[&ReservedNameRule, &JoinPathRule, &FunctionCallRule];
 
 pub(super) fn check_with_rules(
     instruction: &InstructionView<'_>,

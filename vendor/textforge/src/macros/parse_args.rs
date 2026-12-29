@@ -5,8 +5,8 @@
 #[macro_export]
 macro_rules! parse_args {
     ($params:expr, $idx:expr, String, $name:expr) => {{
+        use $crate::errors::{TextForgeError, TextForgeErrorCode};
         use $crate::parser::params::TextForgeParamTypes;
-        use $crate::utils::errors::{TextForgeError, TextForgeErrorCode};
         match &$params[$idx] {
             TextForgeParamTypes::String(payload) => payload.clone(),
             other => {
@@ -27,8 +27,8 @@ macro_rules! parse_args {
         }
     }};
     ($params:expr, $idx:expr, Usize, $name:expr) => {{
+        use $crate::errors::{TextForgeError, TextForgeErrorCode};
         use $crate::parser::params::TextForgeParamTypes;
-        use $crate::utils::errors::{TextForgeError, TextForgeErrorCode};
         match &$params[$idx] {
             TextForgeParamTypes::Usize(payload) => payload.clone(),
             other => {
@@ -49,8 +49,8 @@ macro_rules! parse_args {
         }
     }};
     ($params:expr, $idx:expr, Token, $name:expr) => {{
+        use $crate::errors::{TextForgeError, TextForgeErrorCode};
         use $crate::parser::params::TextForgeParamTypes;
-        use $crate::utils::errors::{TextForgeError, TextForgeErrorCode};
         match &$params[$idx] {
             TextForgeParamTypes::Token(payload) => payload.clone(),
             other => {
@@ -71,8 +71,8 @@ macro_rules! parse_args {
         }
     }};
     ($param:expr, String) => {{
+        use $crate::errors::{TextForgeError, TextForgeErrorCode};
         use $crate::parser::params::TextForgeParamTypes;
-        use $crate::utils::errors::{TextForgeError, TextForgeErrorCode};
         match &$param {
             TextForgeParamTypes::String(payload) => payload.clone(),
             other => {
@@ -87,8 +87,8 @@ macro_rules! parse_args {
         }
     }};
     ($param:expr, Usize) => {{
+        use $crate::errors::{TextForgeError, TextForgeErrorCode};
         use $crate::parser::params::TextForgeParamTypes;
-        use $crate::utils::errors::{TextForgeError, TextForgeErrorCode};
         match $param {
             TextForgeParamTypes::Usize(payload) => payload.clone(),
             other => {
@@ -107,8 +107,8 @@ macro_rules! parse_args {
         }
     }};
     ($param:expr, Token) => {{
+        use $crate::errors::{TextForgeError, TextForgeErrorCode};
         use $crate::parser::params::TextForgeParamTypes;
-        use $crate::utils::errors::{TextForgeError, TextForgeErrorCode};
         match $param {
             TextForgeParamTypes::Token(payload) => payload.clone(),
             other => {
