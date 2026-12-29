@@ -5,12 +5,12 @@ use textforge::{
         TextForgeBlockMethods, TextForgeBuilderMethods, TextForgeConditionalMethods, get_var,
         processor::{TextForgeProcessor, TextForgeProcessorMethods},
     },
+    errors::TextForgeError,
     parser::{
         params::TextForgeParamTypes,
         resolve_var::{TokenWrapper, ValType},
     },
     tokens::InstructionMethods,
-    utils::errors::TextForgeError,
 };
 
 fn record(name: &str, result: Result<String, TextForgeError>) {
@@ -408,6 +408,14 @@ fn main() {
             let mut processor = TextForgeProcessor::new();
             let id = processor.create_pipeline().to_lowercase_all()?.build()?;
             processor.process_all(&id, "BaNaNa")
+        })(),
+    );
+    record(
+        "to_ascii",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor.create_pipeline().to_ascii()?.build()?;
+            processor.process_all(&id, "Coração, Æsir, ἀρχή")
         })(),
     );
     record(
@@ -956,6 +964,144 @@ fn main() {
                 )?
                 .build()?;
             processor.process_all(&id, "x")
+        })(),
+    );
+    record(
+        "function_text",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor
+                .create_pipeline()
+                .add_to_end(" <<count \"a\">> [[ <<count \"a\">> + 1 ]]")?
+                .build()?;
+            processor.process_all(&id, "banana")
+        })(),
+    );
+    record(
+        "function_unicode",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor
+                .create_pipeline()
+                .add_to_end("|<<chars>>|<<bytes>>|<<lines>>|<<getln 1>>")?
+                .build()?;
+            processor.process_all(&id, "é🍌\nçã")
+        })(),
+    );
+    record(
+        "function_in_section",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor
+                .create_pipeline()
+                .on_line(
+                    2_usize,
+                    TokenWrapper::new(
+                        Box::new(textforge::tokens::transforms::ate::Ate::default()),
+                        Some(vec!["<<chars>>".into()]),
+                    ),
+                )?
+                .build()?;
+            processor.process_all(&id, "aa\nb\naaa")
+        })(),
+    );
+    record(
+        "function_not_found_value",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor
+                .create_pipeline()
+                .add_to_end(" <<findpt \"z\">> <<has \"b\">>")?
+                .build()?;
+            processor.process_all(&id, "abc")
+        })(),
+    );
+    record(
+        "function_escaped",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor
+                .create_pipeline()
+                .add_to_end("\\<<count\\>>")?
+                .build()?;
+            processor.process_all(&id, "x")
+        })(),
+    );
+    record(
+        "function_unknown",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor
+                .create_pipeline()
+                .add_to_end("<<cuont>>")?
+                .build()?;
+            processor.process_all(&id, "x")
+        })(),
+    );
+    record(
+        "function_arity",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor
+                .create_pipeline()
+                .add_to_end("<<count>>")?
+                .build()?;
+            processor.process_all(&id, "x")
+        })(),
+    );
+    record(
+        "boolean_variable",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor
+                .create_pipeline()
+                .var("found", "[[ <<count \"b\">> == 1 ]]")?
+                .add_to_end("{{found}}")?
+                .build()?;
+            processor.process_all(&id, "abc")
+        })(),
+    );
+    record(
+        "boolean_eval",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor
+                .create_pipeline()
+                .eval("1 < 2", "v")?
+                .add_to_end("{{v}}")?
+                .build()?;
+            processor.process_all(&id, "x")
+        })(),
+    );
+    record(
+        "boolean_as_number",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor
+                .create_pipeline()
+                .var("t", "[[true]]")?
+                .repeat(get_var("t"))?
+                .build()?;
+            processor.process_all(&id, "x")
+        })(),
+    );
+    record(
+        "expression_type_error",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor
+                .create_pipeline()
+                .add_to_end("[[ 1 && true ]]")?
+                .build()?;
+            processor.process_all(&id, "x")
+        })(),
+    );
+    record(
+        "to_ascii_ligatures",
+        (|| {
+            let mut processor = TextForgeProcessor::new();
+            let id = processor.create_pipeline().to_ascii()?.build()?;
+            processor.process_all(&id, "Æsir œuvre straße ﬁm Łódź é ἀρχή ðþ “ok”")
         })(),
     );
     record(

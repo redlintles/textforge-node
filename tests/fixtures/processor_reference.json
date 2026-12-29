@@ -1,5 +1,5 @@
 {
-  "core_revision": "6407329777e5d3c3875e8695ebc2b683f4d4f9e1",
+  "core_revision": "862fbeb582979d46665ecd23850113a211a7a111",
   "cases": {
     "unicode": {
       "ok": "🍌é\u0000é"
@@ -166,14 +166,14 @@
       "error": {
         "code": 25,
         "stage": "conversion",
-        "message": "unknown built-in metric `missing`; available metrics: current_len_bytes, current_len_chars, byte_delta, char_delta, word_count, word_count_delta, line_count, is_empty, is_unchanged, whitespace_count, digit_count, alpha_count, uppercase_count, lowercase_count, unique_char_count",
+        "message": "unknown built-in watcher `missing`; available: current_len_bytes, current_len_chars, byte_delta, char_delta, word_count, word_count_delta, line_count, is_empty, is_unchanged, whitespace_count, digit_count, alpha_count, uppercase_count, lowercase_count, unique_char_count",
         "instruction": "",
         "input": "missing",
         "kind": "WatcherNotFoundError",
         "cause": null,
         "hint": "`txf --help` lists the built-in watchers",
         "ignorable": true,
-        "report": "error[25] WatcherNotFoundError: unknown built-in metric `missing`; available metrics: current_len_bytes, current_len_chars, byte_delta, char_delta, word_count, word_count_delta, line_count, is_empty, is_unchanged, whitespace_count, digit_count, alpha_count, uppercase_count, lowercase_count, unique_char_count\n\n  Input: missing\n\n  Hint: `txf --help` lists the built-in watchers"
+        "report": "error[25] WatcherNotFoundError: unknown built-in watcher `missing`; available: current_len_bytes, current_len_chars, byte_delta, char_delta, word_count, word_count_delta, line_count, is_empty, is_unchanged, whitespace_count, digit_count, alpha_count, uppercase_count, lowercase_count, unique_char_count\n\n  Input: missing\n\n  Hint: `txf --help` lists the built-in watchers"
       }
     },
     "invalid_utf8": {
@@ -530,6 +530,41 @@
         "ignorable": true,
         "report": "error[3] TokenArrayNotFound: no pipeline is registered with the id `missing`; use the id returned when the pipeline was registered\n  --> processor\n\n  Input: missing"
       }
+    },
+    "validate_text_valid": {
+      "ok": "true 2"
+    },
+    "validate_text_empty": {
+      "ok": "true 0\nwarning|-|-|20|ValidationError|the pipeline has no instructions: it returns the text unchanged|||error[20] ValidationError: the pipeline has no instructions: it returns the text unchanged"
+    },
+    "validate_text_problems": {
+      "ok": "false 8\nerror|2|-|2|TokenNotFound|unknown instruction `unknown`; see the instruction index (docs.rs/textforge, module `tokens`)|unknown;||error[2] TokenNotFound: unknown instruction `unknown`; see the instruction index (docs.rs/textforge, module `tokens`)\n  --> unknown;\n\n  Hint: the instruction index lists every instruction (README.md or the `tokens` page on docs.rs)\nerror|3|0|17|TextParsingError|`(` is not a valid regular expression|raw '(' 'x';|(|error[17] TextParsingError: `(` is not a valid regular expression\n  --> raw '(' 'x';\n\n  Input: (\n\n  Caused by: regex parse error:\n    (\n    ^\nerror: unclosed group\nerror|4|1|9|VariableNotFound|no instruction of the pipeline defines the variable `missing`; reading it fails|ate '{{missing}}';|missing|error[9] VariableNotFound: no instruction of the pipeline defines the variable `missing`; reading it fails\n  --> ate '{{missing}}';\n\n  Input: missing\n\n  Hint: define the variable with `var` or `val` before the instruction that reads it\nerror|5|2|30|InvalidExprError|cannot divide the integer 1 by the integer 0|ate '[[ 1 / 0 ]]';| 1 / 0 |error[30] InvalidExprError: cannot divide the integer 1 by the integer 0\n  --> ate '[[ 1 / 0 ]]';\n\n  Input:  1 / 0 \n\n  Hint: an expression in [[ ]] or eval must produce an integer, text or a boolean; functions (`<<name args>>`) are listed in docs/functions.md\nerror|6|-|32|FunctionNotFound|there is no function named `cuont`; did you mean `count`? (to write `<<` as text, escape it: `\\<<`)|ate '<<cuont \"a\">>';|<<cuont \"a\">>|error[32] FunctionNotFound: there is no function named `cuont`; did you mean `count`? (to write `<<` as text, escape it: `\\<<`)\n  --> ate '<<cuont \"a\">>';\n\n  Input: <<cuont \\\"a\\\">>\n\n  Hint: docs/functions.md lists the functions; write \\<< to keep `<<` as text\nerror|7|-|33|FunctionArityError|`count` takes 1 argument, but `<<count>>` gives 0; write it as <<count <pattern>>>|ate '<<count>>';|<<count>>|error[33] FunctionArityError: `count` takes 1 argument, but `<<count>>` gives 0; write it as <<count <pattern>>>\n  --> ate '<<count>>';\n\n  Input: <<count>>\n\n  Hint: docs/functions.md gives the arguments of each function; quote an argument that holds spaces\nerror|8|3|8|BlockNotFound|no `blk` of the pipeline defines the block `nope`|cblk nope;|nope|error[8] BlockNotFound: no `blk` of the pipeline defines the block `nope`\n  --> cblk nope;\n\n  Input: nope\n\n  Hint: define the block with `blk {name} assoc {instruction};` before `cblk`\nerror|9|4|9|VariableNotFound|the variable `later` is read before the instruction that defines it; move the definition above this line|ate '{{later}}';|later|error[9] VariableNotFound: the variable `later` is read before the instruction that defines it; move the definition above this line\n  --> ate '{{later}}';\n\n  Input: later\n\n  Hint: define the variable with `var` or `val` before the instruction that reads it\nwarning|12|7|20|ValidationError|this instruction and the ones after it never run: an `end` before them stops the pipeline|tua;||error[20] ValidationError: this instruction and the ones after it never run: an `end` before them stops the pipeline\n  --> tua;"
+    },
+    "validate_pipeline": {
+      "ok": "false 4\nerror|-|1|10|NonMutableVariableError|`n` was defined with `val` and cannot be defined again|val n = 2;|n|error[10] NonMutableVariableError: `n` was defined with `val` and cannot be defined again\n  --> val n = 2;\n\n  Input: n\n\n  Hint: a variable defined with `val` cannot change; define it with `var` to change it with `mutv` or `eval`\nerror|-|2|17|TextParsingError|`[` is not a valid regular expression|rmp|[|error[17] TextParsingError: `[` is not a valid regular expression\n  --> rmp\n\n  Input: [\n\n  Caused by: regex parse error:\n    [\n    ^\nerror: unclosed character class\nerror|-|3|9|VariableNotFound|no instruction of the pipeline defines the variable `missing`; reading it fails|ate {{missing}};|missing|error[9] VariableNotFound: no instruction of the pipeline defines the variable `missing`; reading it fails\n  --> ate {{missing}};\n\n  Input: missing\n\n  Hint: define the variable with `var` or `val` before the instruction that reads it"
+    },
+    "validate_bytecode": {
+      "ok": "false 4\nerror|-|1|10|NonMutableVariableError|`n` was defined with `val` and cannot be defined again|val n = 2;|n|error[10] NonMutableVariableError: `n` was defined with `val` and cannot be defined again\n  --> val n = 2;\n\n  Input: n\n\n  Hint: a variable defined with `val` cannot change; define it with `var` to change it with `mutv` or `eval`\nerror|-|2|17|TextParsingError|`[` is not a valid regular expression|rmp|[|error[17] TextParsingError: `[` is not a valid regular expression\n  --> rmp\n\n  Input: [\n\n  Caused by: regex parse error:\n    [\n    ^\nerror: unclosed character class\nerror|-|3|9|VariableNotFound|no instruction of the pipeline defines the variable `missing`; reading it fails|ate {{missing}};|missing|error[9] VariableNotFound: no instruction of the pipeline defines the variable `missing`; reading it fails\n  --> ate {{missing}};\n\n  Input: missing\n\n  Hint: define the variable with `var` or `val` before the instruction that reads it"
+    },
+    "validate_bytecode_invalid": {
+      "ok": "false 0\nerror|-|-|4|FileReadingError|this is not a TextForge bytecode file: it does not start with the TextForge magic number|bytecode file||error[4] FileReadingError: this is not a TextForge bytecode file: it does not start with the TextForge magic number\n  --> bytecode file"
+    },
+    "validate_pipeline_missing": {
+      "error": {
+        "code": 3,
+        "stage": "execution",
+        "message": "no pipeline is registered with the id `missing`; use the id returned when the pipeline was registered",
+        "instruction": "processor",
+        "input": "missing",
+        "kind": "TokenArrayNotFound",
+        "cause": null,
+        "hint": null,
+        "ignorable": true,
+        "report": "error[3] TokenArrayNotFound: no pipeline is registered with the id `missing`; use the id returned when the pipeline was registered\n  --> processor\n\n  Input: missing"
+      }
+    },
+    "function_signatures": {
+      "ok": "getck <start> <end>\ngetln <line>\ngetlni <start> <end>\ngetpt <pattern> [occurrence]\ngetgp <pattern> <group> [occurrence]\ncount <pattern>\nfindpt <pattern>\nrfindpt <pattern>\nfindln <pattern>\ncountln <pattern>\nwords\nbytes\nchars\nlines\nmaxlnlen\nuniqln\nhas <pattern>\nstartswith <pattern>\nendswith <pattern>\nisempty"
     }
   }
 }

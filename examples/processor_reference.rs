@@ -5,7 +5,7 @@ use textforge::api::{
     portable::{self, Argument, BindingError, ErrorStage, InstructionSpec, PipelinePlan},
     processor::{TextForgeProcessor, TextForgeProcessorMethods},
 };
-use textforge::utils::errors::TextForgeError;
+use textforge::errors::TextForgeError;
 
 fn hex(text: &str) -> String {
     text.as_bytes()
@@ -77,6 +77,28 @@ fn core_error(stage: ErrorStage, e: TextForgeError) -> Fields {
         instruction: e.instruction.into_owned(),
         input: e.input.into_owned(),
     }
+}
+/// Validation report as text: a summary line, then one line per diagnostic.
+/// `validationText` in ts/tests/parity.test.ts writes the same from JavaScript.
+fn validation(report: textforge::api::validation::ValidationReport) -> String {
+    let position = |value: Option<usize>| value.map_or_else(|| "-".to_owned(), |v| v.to_string());
+    let mut text = format!("{} {}", report.is_valid(), report.instructions);
+    for diagnostic in report.diagnostics {
+        let error = core_error(ErrorStage::Validation, diagnostic.error);
+        text += &format!(
+            "\n{}|{}|{}|{}|{}|{}|{}|{}|{}",
+            diagnostic.severity,
+            position(diagnostic.line),
+            position(diagnostic.instruction),
+            error.code,
+            error.kind,
+            error.message,
+            error.instruction,
+            error.input,
+            error.report
+        );
+    }
+    text
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dir = std::path::PathBuf::from(
@@ -596,6 +618,60 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .map(str::to_owned)
                 .map_err(|error| core_error(ErrorStage::Execution, error)),
         );
+    }
+    // TextForge 0.5.0: validation without running, and the function catalog.
+    {
+        use textforge::api::validation::{validate_bytecode, validate_text};
+        let sources = [
+            ("valid", "var n = 1;\nate ' [[ n + 1 ]] <<count \"a\">>';\n"),
+            ("empty", ""),
+            (
+                "problems",
+                "// é🍌\nunknown;\nraw '(' 'x';\nate '{{missing}}';\nate '[[ 1 / 0 ]]';\n\
+                 ate '<<cuont \"a\">>';\nate '<<count>>';\ncblk nope;\nate '{{later}}';\n\
+                 var later = 1;\nend;\ntua;\n",
+            ),
+        ];
+        for (name, source) in sources {
+            record::<Fields>(
+                &format!("validate_text_{name}"),
+                Ok(validation(validate_text(source, None))),
+            );
+        }
+        let mut native = TextForgeProcessor::new();
+        let id = native
+            .create_pipeline()
+            .val("n", 1)?
+            .val("n", 2)?
+            .remove_pattern("[")?
+            .add_to_end("{{missing}}")?
+            .build()?;
+        record::<Fields>(
+            "validate_pipeline",
+            Ok(validation(native.validate_pipeline(&id)?)),
+        );
+        let path = dir.join("invalid.textforgebc");
+        native.write_to_bytecode_file(&id, &path)?;
+        record::<Fields>(
+            "validate_bytecode",
+            Ok(validation(validate_bytecode(&std::fs::read(&path)?))),
+        );
+        record::<Fields>(
+            "validate_bytecode_invalid",
+            Ok(validation(validate_bytecode(b"not bytecode"))),
+        );
+        record(
+            "validate_pipeline_missing",
+            native
+                .validate_pipeline("missing")
+                .map(validation)
+                .map_err(|error| core_error(ErrorStage::Execution, error)),
+        );
+        let catalog: Vec<String> = portable::PortableProcessor::function_names()
+            .iter()
+            .filter_map(|name| portable::PortableProcessor::function_signature(name))
+            .collect();
+        record::<Fields>("function_signatures", Ok(catalog.join("\n")));
     }
     Ok(())
 }

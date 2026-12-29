@@ -50,6 +50,30 @@ NESTED_CASES: list[dict[str, Any]] = [
     {"name": "try_ignore_limit", "input": "x",
      "steps": [["try_ignore", [{"token": ["repeat", [3000000000]]}]]]},
 ]
+# Functions and booleans (core 0.5.0): `<<name args>>` in text and numeric parameters.
+FUNCTION_CASES: list[dict[str, Any]] = [
+    {"name": "function_text", "input": "banana",
+     "steps": [["add_to_end", [' <<count "a">> [[ <<count "a">> + 1 ]]']]]},
+    {"name": "function_unicode", "input": "é🍌\nçã",
+     "steps": [["add_to_end", ["|<<chars>>|<<bytes>>|<<lines>>|<<getln 1>>"]]]},
+    {"name": "function_in_section", "input": "aa\nb\naaa",
+     "steps": [["on_line", [2, {"token": ["add_to_end", ["<<chars>>"]]}]]]},
+    {"name": "function_not_found_value", "input": "abc",
+     "steps": [["add_to_end", [' <<findpt "z">> <<has "b">>']]]},
+    {"name": "function_escaped", "input": "x", "steps": [["add_to_end", ["\\<<count\\>>"]]]},
+    {"name": "function_unknown", "input": "x", "steps": [["add_to_end", ["<<cuont>>"]]]},
+    {"name": "function_arity", "input": "x", "steps": [["add_to_end", ["<<count>>"]]]},
+    {"name": "boolean_variable", "input": "abc",
+     "steps": [["var", ["found", '[[ <<count "b">> == 1 ]]']], ["add_to_end", ["{{found}}"]]]},
+    {"name": "boolean_eval", "input": "x",
+     "steps": [["eval", ["1 < 2", "v"]], ["add_to_end", ["{{v}}"]]]},
+    {"name": "boolean_as_number", "input": "x",
+     "steps": [["var", ["t", "[[true]]"]], ["repeat", [{"variable": "t"}]]]},
+    {"name": "expression_type_error", "input": "x",
+     "steps": [["add_to_end", ["[[ 1 && true ]]"]]]},
+    {"name": "to_ascii_ligatures", "input": "Æsir œuvre straße ﬁm Łódź e\u0301 ἀρχή ðþ “ok”",
+     "steps": [["to_ascii", []]]},
+]
 
 
 def cases() -> list[dict[str, Any]]:
@@ -64,6 +88,7 @@ def cases() -> list[dict[str, Any]]:
             "normalize_unicode": ("Ａﬁ²", ["nfkc"]),
             "add_replace_rule": ("cat", ["animals", "cat", "dog"]),
             "execute_replace_map": ("cat", ["animals"]),
+            "to_ascii": ("Coração, Æsir, ἀρχή", []),
         }
         if name in explicit:
             input_text, arguments = explicit[name]
@@ -150,6 +175,7 @@ def cases() -> list[dict[str, Any]]:
         ]
     )
     result.extend(NESTED_CASES)
+    result.extend(FUNCTION_CASES)
     result.append({"name":"define_replace_map", "input":"cat wolf", "steps":[
         ["define_replace_map",["animals",{"map":[["cat","wolf"],["wolf","dog"]]}]],
         ["execute_replace_map",["animals"]],
@@ -179,6 +205,13 @@ def rust_argument(value: object) -> str:
         if method == "repeat":
             (times,) = arguments
             return f"Box::new(textforge::tokens::transforms::rpt::Rpt::new({times})) as Box<dyn InstructionMethods>"
+        if method == "add_to_end":
+            (text,) = arguments
+            return (
+                "TokenWrapper::new("
+                "Box::new(textforge::tokens::transforms::ate::Ate::default()), "
+                f"Some(vec![{rust_argument(text)}.into()]))"
+            )
         if method not in TOKENS or arguments:
             raise ValueError("Unsupported nested Rust fixture; extend TOKENS")
         module, struct, constructor = TOKENS[method]
@@ -209,7 +242,7 @@ use textforge::{
         TextForgeBuilderMethods, TextForgeBlockMethods, TextForgeConditionalMethods},
     parser::{params::TextForgeParamTypes, resolve_var::{TokenWrapper, ValType}},
     tokens::InstructionMethods,
-    utils::errors::TextForgeError,
+    errors::TextForgeError,
 };
 
 fn record(name: &str, result: Result<String, TextForgeError>) {

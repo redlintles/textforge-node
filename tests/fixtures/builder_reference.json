@@ -601,6 +601,19 @@
     }
   },
   {
+    "name": "to_ascii",
+    "input": "Coração, Æsir, ἀρχή",
+    "steps": [
+      [
+        "to_ascii",
+        []
+      ]
+    ],
+    "result": {
+      "ok": "Coracao, AEsir, ἀρχή"
+    }
+  },
+  {
     "name": "to_uppercase_single",
     "input": "banana",
     "steps": [
@@ -1488,6 +1501,219 @@
     "result": {
       "error": 31,
       "kind": "LimitExceededError"
+    }
+  },
+  {
+    "name": "function_text",
+    "input": "banana",
+    "steps": [
+      [
+        "add_to_end",
+        [
+          " <<count \"a\">> [[ <<count \"a\">> + 1 ]]"
+        ]
+      ]
+    ],
+    "result": {
+      "ok": "banana 3 4"
+    }
+  },
+  {
+    "name": "function_unicode",
+    "input": "é🍌\nçã",
+    "steps": [
+      [
+        "add_to_end",
+        [
+          "|<<chars>>|<<bytes>>|<<lines>>|<<getln 1>>"
+        ]
+      ]
+    ],
+    "result": {
+      "ok": "é🍌\nçã|5|11|2|çã"
+    }
+  },
+  {
+    "name": "function_in_section",
+    "input": "aa\nb\naaa",
+    "steps": [
+      [
+        "on_line",
+        [
+          2,
+          {
+            "token": [
+              "add_to_end",
+              [
+                "<<chars>>"
+              ]
+            ]
+          }
+        ]
+      ]
+    ],
+    "result": {
+      "ok": "aa\nb\naaa3"
+    }
+  },
+  {
+    "name": "function_not_found_value",
+    "input": "abc",
+    "steps": [
+      [
+        "add_to_end",
+        [
+          " <<findpt \"z\">> <<has \"b\">>"
+        ]
+      ]
+    ],
+    "result": {
+      "ok": "abc false true"
+    }
+  },
+  {
+    "name": "function_escaped",
+    "input": "x",
+    "steps": [
+      [
+        "add_to_end",
+        [
+          "\\<<count\\>>"
+        ]
+      ]
+    ],
+    "result": {
+      "ok": "x<<count>>"
+    }
+  },
+  {
+    "name": "function_unknown",
+    "input": "x",
+    "steps": [
+      [
+        "add_to_end",
+        [
+          "<<cuont>>"
+        ]
+      ]
+    ],
+    "result": {
+      "error": 32,
+      "kind": "FunctionNotFound"
+    }
+  },
+  {
+    "name": "function_arity",
+    "input": "x",
+    "steps": [
+      [
+        "add_to_end",
+        [
+          "<<count>>"
+        ]
+      ]
+    ],
+    "result": {
+      "error": 33,
+      "kind": "FunctionArityError"
+    }
+  },
+  {
+    "name": "boolean_variable",
+    "input": "abc",
+    "steps": [
+      [
+        "var",
+        [
+          "found",
+          "[[ <<count \"b\">> == 1 ]]"
+        ]
+      ],
+      [
+        "add_to_end",
+        [
+          "{{found}}"
+        ]
+      ]
+    ],
+    "result": {
+      "ok": "abctrue"
+    }
+  },
+  {
+    "name": "boolean_eval",
+    "input": "x",
+    "steps": [
+      [
+        "eval",
+        [
+          "1 < 2",
+          "v"
+        ]
+      ],
+      [
+        "add_to_end",
+        [
+          "{{v}}"
+        ]
+      ]
+    ],
+    "result": {
+      "ok": "xtrue"
+    }
+  },
+  {
+    "name": "boolean_as_number",
+    "input": "x",
+    "steps": [
+      [
+        "var",
+        [
+          "t",
+          "[[true]]"
+        ]
+      ],
+      [
+        "repeat",
+        [
+          {
+            "variable": "t"
+          }
+        ]
+      ]
+    ],
+    "result": {
+      "error": 23,
+      "kind": "IncompatibleTypeError"
+    }
+  },
+  {
+    "name": "expression_type_error",
+    "input": "x",
+    "steps": [
+      [
+        "add_to_end",
+        [
+          "[[ 1 && true ]]"
+        ]
+      ]
+    ],
+    "result": {
+      "error": 23,
+      "kind": "IncompatibleTypeError"
+    }
+  },
+  {
+    "name": "to_ascii_ligatures",
+    "input": "Æsir œuvre straße ﬁm Łódź é ἀρχή ðþ “ok”",
+    "steps": [
+      [
+        "to_ascii",
+        []
+      ]
+    ],
+    "result": {
+      "ok": "AEsir oeuvre strasse fim Lodz e ἀρχή ðþ “ok”"
     }
   },
   {

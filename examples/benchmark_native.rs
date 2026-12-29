@@ -14,11 +14,11 @@ use textforge::{
         TextBuffer, TextBufferOptions, TextForgeBuilderMethods,
         processor::{TextForgeProcessor, TextForgeProcessorMethods},
     },
+    errors::TextForgeError,
     tokens::{
         InstructionMethods,
         transforms::{dls::Dls, tua::Tua},
     },
-    utils::errors::TextForgeError,
 };
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;

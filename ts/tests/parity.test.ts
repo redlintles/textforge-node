@@ -42,6 +42,18 @@ import {Processor,Observers,BufferOptions,PortableBuffer,ExecutionProfile} from 
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import type {ValidationReport} from '../index.js';
+/** The text `validation` writes in examples/processor_reference.rs. */
+function validationText({valid,instructions,diagnostics}: ValidationReport): string {
+  return [`${valid} ${instructions}`,...diagnostics.map(({severity,line,instruction,error}) => {
+    assert.ok(error instanceof TextForgeError); assert.equal(error.stage,'validation');
+    return [severity,line ?? '-',instruction ?? '-',error.code,error.kind,error.message,error.instruction,error.input,error.report].join('|');
+  })].join('\n');
+}
+const invalidSource=[
+  '// é🍌','unknown;',"raw '(' 'x';","ate '{{missing}}';","ate '[[ 1 / 0 ]]';","ate '<<cuont \"a\">>';","ate '<<count>>';",
+  'cblk nope;',"ate '{{later}}';",'var later = 1;','end;','tua;','',
+].join('\n');
 type Reference = {ok?:string;error?:{stage:string;code:number;message:string;instruction:string;input:string;kind:string;cause:string|null;hint:string|null;ignorable:boolean;report:string}};
 const processorReference=JSON.parse(readFileSync(new URL('../../../tests/fixtures/processor_reference.json',import.meta.url),'utf8')) as {cases:Record<string,Reference>};
 test('native Rust processor results and complete portable diagnostics', t => {
@@ -49,6 +61,7 @@ test('native Rust processor results and complete portable diagnostics', t => {
   const processor=new Processor();const id=processor.register(new Pipeline().addToBeginning('🍌').addToEnd('é'));
   const observers=new Observers();t.after(()=>observers.close());
   const paths={text:join(dir,'pipeline.textforge'),bytecode:join(dir,'pipeline.textforgebc'),report:join(dir,'report.json')};
+  const invalidPlan=new Pipeline().val('n',1).val('n',2).removePattern('[').addToEnd('{{missing}}');
   const results: Record<string,()=>string>={
     unicode:()=>processor.processAll(id,'e\u0301\0'), empty:()=>processor.processAll(id,''),
     missing_id:()=>processor.processAll('missing','x'),
@@ -72,6 +85,14 @@ test('native Rust processor results and complete portable diagnostics', t => {
     limit_exceeded:()=>{const p=new Processor().withProfile(ExecutionProfile.balanced().withLimits({maxGeneratedBytes:8,maxIterations:10_000_000}));return p.processAll(p.register(new Pipeline().repeat(3)),'abc');},
     pipeline_name:()=>{const p=new Processor();const named=p.register(new Pipeline().addToEnd('@{{__PIPELINE_NAME__}}'));p.setPipelineName(named,'cleanup');return p.processAll(named,'run');},
     pipeline_name_missing:()=>processor.pipelineName('missing'),
+    validate_text_valid:()=>validationText(Processor.validateText("var n = 1;\nate ' [[ n + 1 ]] <<count \"a\">>';\n")),
+    validate_text_empty:()=>validationText(Processor.validateText('')),
+    validate_text_problems:()=>validationText(Processor.validateText(invalidSource)),
+    validate_pipeline:()=>validationText(processor.validatePipeline(processor.register(invalidPlan))),
+    validate_bytecode:()=>{const file=join(dir,'invalid.textforgebc');processor.writeToBytecodeFile(processor.register(invalidPlan),file);return validationText(Processor.validateBytecode(readFileSync(file)));},
+    validate_bytecode_invalid:()=>validationText(Processor.validateBytecode(new TextEncoder().encode('not bytecode'))),
+    validate_pipeline_missing:()=>validationText(processor.validatePipeline('missing')),
+    function_signatures:()=>Processor.functionNames().map(name=>Processor.functionSignature(name)).join('\n'),
     invalid_utf8:()=>{let sent=false;PortableBuffer.fromReader(()=>{if(sent)return Buffer.alloc(0);sent=true;return Buffer.from([255]);},new BufferOptions(1,dir));return '';},
   };
   const lineCases:Record<string,[string,unknown[]]>={

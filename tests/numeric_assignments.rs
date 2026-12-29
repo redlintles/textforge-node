@@ -1,7 +1,7 @@
 //! Contract the TypeScript adapter relies on for `val`, `var` and `mutv`.
 //!
 //! The public Rust builder stores a literal number given to these methods as its
-//! decimal text. The portable layer of TextForge 0.4.0 accepts only text (or a
+//! decimal text. The portable layer of TextForge (still in 0.5.0) accepts only text (or a
 //! variable) in that slot, so `ts/index.ts` (`valueArg`) sends the decimal text,
 //! exactly as the builder does. The engine itself is not patched.
 use textforge::api::portable::{
