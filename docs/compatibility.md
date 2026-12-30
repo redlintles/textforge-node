@@ -2,14 +2,14 @@
 
 | Component | Supported baseline | Evidence |
 | --- | --- | --- |
-| Binding | 0.3.0 (unreleased; 0.1.0 and 0.2.0 are published) | Local build and tests |
+| Binding | 0.3.0 | Local build and tests, CI |
 | Core | Published 0.5.0, revision 862fbeb582979d46665ecd23850113a211a7a111, unmodified | Hash manifest checked against the crates.io crate, independent public-Rust oracles |
 | Node.js | 22 and 24 | CI matrix; local execution on 22.24.0 |
 | N-API | Version 8 | Addon build configuration |
 | Rust | Stable, edition 2024; dependencies locked | CI stable; local 1.100.1. The core declares 1.89; the adapter makes no lower MSRV claim |
 | Linux x64, glibc 2.35+ | Supported CI target | Locally verified |
-| Windows x64, MSVC | Supported CI target | Workflow configured; execution unverified in this checkout |
-| macOS arm64 | Supported CI target | Workflow configured; execution unverified in this checkout |
+| Windows x64, MSVC | Supported CI target | Verified in CI (Windows Server 2022) |
+| macOS arm64 | Supported CI target | Verified in CI (macOS 15) |
 | Bytecode / watchers / buffered | All enabled in production | Capability and native integration tests |
 | `test_access` | Test oracles only | Production feature tree excludes it |
 | ESM / CommonJS | Same named API, separate declarations | Runtime and installed consumer tests |

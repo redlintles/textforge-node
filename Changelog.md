@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 — Unreleased
+## 0.3.0 — 2026-12-29
 
 Moves the bundled core from TextForge 0.4.0 to the published **0.5.0**,
 unmodified: functions and boolean values in pipelines, validation without

@@ -1,7 +1,7 @@
 # TextForge for Node.js
 
 Typed Node.js bindings for the TextForge text-transformation DSL. Binding version
-**0.3.0** (unreleased) bundles the published **TextForge 0.5.0** core
+**0.3.0** bundles the published **TextForge 0.5.0** core
 (revision `862fbeb`) without modifications, using N-API through `napi-rs`. Both
 ESM and CommonJS expose the same camelCase API and share class identities, so
 objects can cross module formats.
