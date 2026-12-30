@@ -147,7 +147,8 @@ test('variable references round-trip through bytecode and text',t=>{
 });
 
 test('pipeline export preserves non-UTF-8 Unix destination names',t=>{
-  if(process.platform==='win32'){t.skip('Unix native path representation');return;}
+  // Windows paths are UTF-16, and the macOS file system rejects names that are not UTF-8.
+  if(process.platform!=='linux'){t.skip('needs a file system with arbitrary byte names');return;}
   const dir=directory(t),processor=new Processor(),id=processor.register(new Pipeline().addToEnd('🍌'));
   const parent=Buffer.concat([Buffer.from(dir+'/'),Buffer.from([255])]);mkdirSync(parent);
   const bytes=Buffer.concat([parent,Buffer.from('/pipeline.tft')]);
