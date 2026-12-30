@@ -50,7 +50,7 @@ def library_manifest(original: str) -> str:
 
 def files(directory: Path) -> dict[str, str]:
     return {
-        str(path.relative_to(directory)): hashlib.sha256(path.read_bytes()).hexdigest()
+        path.relative_to(directory).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted(directory.rglob('*'))
         if path.is_file() and 'target' not in path.parts and path.name not in SKIPPED
     }

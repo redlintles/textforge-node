@@ -1,4 +1,5 @@
 """Run the required pre-commit matrix and binding checks. No commits or publishing."""
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -15,6 +16,8 @@ checks=[
  [sys.executable,'scripts/check-parity.py'],
  ['npm','run','typecheck'],['npm','test'],
 ]
+# The scripts read and write UTF-8; Python on Windows would default to the ANSI code page.
+environment={**os.environ,'PYTHONUTF8':'1'}
 for command in checks:
  print('Running '+' '.join(command),flush=True)
- subprocess.run(command,cwd=ROOT,check=True,shell=sys.platform=='win32' and command[0]=='npm')
+ subprocess.run(command,cwd=ROOT,check=True,env=environment,shell=sys.platform=='win32' and command[0]=='npm')

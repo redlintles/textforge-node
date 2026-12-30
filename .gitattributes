@@ -1,0 +1,3 @@
+# Check every file out byte for byte, on Windows too: scripts/check-core.py compares the
+# bundled core with the published crate, and generated files are compared with their source.
+* -text

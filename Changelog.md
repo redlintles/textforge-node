@@ -59,6 +59,9 @@ Read these before upgrading; they come from the core.
 
 ### Maintenance
 
+- CI runs again on Windows and macOS: files are checked out without line-ending
+  conversion, the scripts no longer depend on the platform's path separator or
+  code page, and the retired `macos-14` runner is replaced with `macos-15`.
 - The Rust oracles are regenerated from 0.5.0: 103 builder cases and 60 processor
   cases, now with functions, booleans and complete validation reports. New
   `validation` suite.

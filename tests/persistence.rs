@@ -1,14 +1,21 @@
 //! Persistence regressions exercised through the production portable API.
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::PathBuf,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 use textforge::api::portable::{Argument, FilePath, InstructionSpec, PortableProcessor};
 
 /// Isolated filesystem fixture, removed even if a test fails.
 struct Directory(PathBuf);
 impl Directory {
     fn new() -> Self {
+        // Tests run in parallel, and the Windows clock is too coarse to tell them apart.
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
         let path = std::env::temp_dir().join(format!(
-            "textforge-node-write-{}-{}",
+            "textforge-node-write-{}-{}-{}",
             std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap()
