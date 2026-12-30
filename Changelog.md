@@ -6,6 +6,10 @@ Moves the bundled core from TextForge 0.4.0 to the published **0.5.0**,
 unmodified: functions and boolean values in pipelines, validation without
 running, and `toAscii`.
 
+The binding is now licensed under **MIT OR Apache-2.0**, at your option, instead
+of GPL-3.0-only, like the core since 0.5.0. The package ships `LICENSE-MIT` and
+`LICENSE-APACHE`. Versions 0.1.0 and 0.2.0 remain GPL-3.0-only.
+
 ### Behavior changes
 
 Read these before upgrading; they come from the core.
@@ -41,8 +45,6 @@ Read these before upgrading; they come from the core.
 
 ### Maintenance
 
-- The core is licensed MIT OR Apache-2.0 since 0.5.0 (GPL-3.0 before). The
-  binding stays GPL-3.0-only.
 - The Rust oracles are regenerated from 0.5.0: 103 builder cases and 60 processor
   cases, now with functions, booleans and complete validation reports. New
   `validation` suite.

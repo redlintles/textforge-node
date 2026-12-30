@@ -2,7 +2,7 @@
   "name": "textforge-node",
   "version": "0.3.0",
   "description": "Typed Node.js N-API bindings for TextForge 0.5.0",
-  "license": "GPL-3.0-only",
+  "license": "MIT OR Apache-2.0",
   "type": "module",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
@@ -24,7 +24,8 @@
     "native.node",
     "README.md",
     "Changelog.md",
-    "LICENSE",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
     "tests/fixtures",
     "scripts/test.mjs",
     "docs"

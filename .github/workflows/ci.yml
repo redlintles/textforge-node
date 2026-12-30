@@ -35,7 +35,8 @@ jobs:
           path: |
             native.node
             dist/
-            LICENSE
+            LICENSE-MIT
+            LICENSE-APACHE
             README.md
             Changelog.md
           retention-days: 7

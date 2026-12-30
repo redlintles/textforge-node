@@ -296,5 +296,5 @@ steps.
 | [Development](docs/development.md) | Layout, tests, generators, releases |
 | [Changelog](Changelog.md) | Changes per version, behavior changes first |
 
-Licensed GPL-3.0-only; see [LICENSE](LICENSE). The bundled core is licensed
-MIT OR Apache-2.0 since TextForge 0.5.0.
+Licensed under either [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your
+option, like the bundled core. Versions 0.1.0 and 0.2.0 remain GPL-3.0-only.
