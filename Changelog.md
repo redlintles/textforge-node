@@ -10,6 +10,9 @@ The binding is now licensed under **MIT OR Apache-2.0**, at your option, instead
 of GPL-3.0-only, like the core since 0.5.0. The package ships `LICENSE-MIT` and
 `LICENSE-APACHE`. Versions 0.1.0 and 0.2.0 remain GPL-3.0-only.
 
+Windows x64 and macOS arm64 work without building: 0.1.0 and 0.2.0 shipped one
+addon, for the platform that published them.
+
 ### Behavior changes
 
 Read these before upgrading; they come from the core.
@@ -42,6 +45,17 @@ Read these before upgrading; they come from the core.
   functions pipelines can call; the `TextFunctionName` type is their union.
 - Error codes 32 (`FunctionNotFound`) and 33 (`FunctionArityError`), raised
   before any text is processed.
+
+### Distribution
+
+- The native addon moves out of `textforge-node` into one package per platform,
+  installed through `optionalDependencies`: `textforge-node-linux-x64-gnu`,
+  `textforge-node-win32-x64-msvc` and `textforge-node-darwin-arm64`. Installing
+  with `--omit=optional` leaves no addon; loading then fails with an error that
+  says so, as it does on unsupported platforms.
+- `npm run package` replaces `npm pack`, which fails in a checkout (`npm publish`
+  too). CI builds and tests the tarballs to publish and gathers them in the
+  `release` artifact.
 
 ### Maintenance
 

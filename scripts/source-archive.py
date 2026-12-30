@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import tarfile
 ROOT=Path(__file__).resolve().parents[1]
-exclude={'.git','target','node_modules','dist','native','source-dist','__pycache__'}
+exclude={'.git','target','node_modules','dist','native','source-dist','release','__pycache__'}
 with tarfile.open(sys.argv[1],'w:gz') as archive:
     for path in sorted(ROOT.rglob('*')):
         relative=path.relative_to(ROOT)

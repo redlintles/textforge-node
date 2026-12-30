@@ -1,37 +1,40 @@
-/** Validate the actual platform package in an independent installed project. */
+/** Install the tarballs to publish, main and platform, in a clean project and test them there. */
+import assert from 'node:assert/strict';
 import {existsSync,mkdtempSync,readFileSync,writeFileSync,readdirSync,rmSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {dirname,join,resolve} from 'node:path';
-import {execFileSync} from 'node:child_process';
+import {join,resolve} from 'node:path';
+import {execFileSync,spawnSync} from 'node:child_process';
+import {npm} from './npm.mjs';
+import {platforms} from './platforms.mjs';
 const root=resolve('.');
 const temporary=mkdtempSync(join(tmpdir(),'textforge distribution '));
-// Invoke npm through Node to preserve paths containing spaces on Windows too.
-const candidates=[process.env.npm_execpath,
-  join(dirname(process.execPath),'node_modules/npm/bin/npm-cli.js'),
-  join(dirname(process.execPath),'../lib/node_modules/npm/bin/npm-cli.js')];
-const npmCli=candidates.find(file=>file&&existsSync(file));
-if(!npmCli)throw new Error('Cannot locate npm; invoke this check through npm run test:distribution');
 function run(command,args,cwd) {
-  const executable=command==='npm'?process.execPath:command;
-  const parameters=command==='npm'?[npmCli,...args]:args;
-  execFileSync(executable,parameters,{cwd,stdio:'inherit',env:process.env});
+  execFileSync(command,args,{cwd,stdio:'inherit'});
 }
 try {
   let build=root;
   if(process.argv.includes('--source')) {
     run(process.platform==='win32'?'python':'python3',['scripts/source-archive.py',join(temporary,'source.tar.gz'),join(temporary,'source')],root);
     build=join(temporary,'source');
-    run('npm',['ci','--ignore-scripts','--no-audit','--no-fund'],build);
+    npm(['ci','--ignore-scripts','--no-audit','--no-fund'],build);
   }
   const manifest=JSON.parse(readFileSync(join(build,'package.json'),'utf8'));
-  // Exercise exactly the maintainer workflow: npm pack must build missing
-  // artifacts itself via prepack. No staging manifest or ignored hooks mask bugs.
-  run('npm',['pack','--pack-destination',temporary],build);
-  const archive=readdirSync(temporary).find(p=>p.endsWith('.tgz'));
+  // Exactly the maintainer workflow; CI uploads these tarballs for publishing.
+  npm(['run','package'],build);
+  const release=join(build,'release');
+  const archives=[release,join(release,'platform')].map(directory=>{
+    const found=readdirSync(directory).filter(p=>p.endsWith('.tgz'));
+    assert.equal(found.length,1,`one tarball in ${directory}`);
+    return join(directory,found[0]);
+  });
   const consumer=join(temporary,'consumer');mkdirSync(consumer);
   writeFileSync(join(consumer,'package.json'),'{"private":true,"type":"module"}\n');
-  run('npm',['install','--ignore-scripts','--no-audit','--no-fund',join(temporary,archive),'@types/node@22'],consumer);
+  // The packages of the other platforms are optional: absent from the registry or not, they are skipped.
+  npm(['install','--ignore-scripts','--no-audit','--no-fund',...archives,'@types/node@22'],consumer);
   const installed=join(consumer,'node_modules',manifest.name);
+  assert.ok(!existsSync(join(installed,'native.node')),'the main package must not contain an addon');
+  const {optionalDependencies}=JSON.parse(readFileSync(join(installed,'package.json'),'utf8'));
+  assert.deepEqual(optionalDependencies,Object.fromEntries(platforms.map(p=>[p.name,manifest.version])));
   const tests=readdirSync(join(installed,'dist/esm/tests')).filter(p=>p.endsWith('.test.js')).map(p=>join(installed,'dist/esm/tests',p));
   for (const file of tests) run(process.execPath,[file],consumer);
   const smoke=`import assert from 'node:assert/strict';
@@ -116,6 +119,10 @@ void length; void name; void TextForgeError; void report; void functions;
   writeFileSync(join(consumer,'consumer.mts'),esm);
   writeFileSync(join(consumer,'consumer.cts'),esm.replace(`import {ExecutionProfile,Pipeline,Processor,PortableBuffer,TextForgeError,Instruction,Observers,getVar} from '${manifest.name}';`,`import binding = require('${manifest.name}');\nconst {ExecutionProfile,Pipeline,Processor,PortableBuffer,TextForgeError,Instruction,Observers,getVar}=binding;`));
   run(process.execPath,[join(root,'node_modules/typescript/bin/tsc'),'--noEmit','--strict','--target','ES2022','--module','NodeNext','--moduleResolution','NodeNext','consumer.mts','consumer.cts'],consumer);
+  const addon=platforms.find(p=>p.os===process.platform&&p.cpu===process.arch).name;
+  rmSync(join(consumer,'node_modules',addon),{recursive:true});
+  const missing=spawnSync(process.execPath,['-e',`require('${manifest.name}')`],{cwd:consumer,encoding:'utf8'});
+  assert.notEqual(missing.status,0);assert.match(missing.stderr,/is not installed; reinstall without --omit=optional/);
   console.log(`Verified installed ${manifest.name} ${manifest.version}: ESM, CommonJS, declarations${build===root?'':' and independent source rebuild'}`);
 } finally {
   rmSync(temporary,{recursive:true,force:true});

@@ -29,14 +29,38 @@ jobs:
       - run: npm run test:distribution
       - if: matrix.os == 'ubuntu-24.04' && matrix.node == 24
         run: node scripts/check-distribution.mjs --source
+      # The tarballs test:distribution just installed and tested.
+      - if: matrix.node == 24
+        uses: actions/upload-artifact@v4
+        with:
+          name: platform-${{ matrix.os }}
+          path: release/platform/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+      - if: matrix.os == 'ubuntu-24.04' && matrix.node == 24
+        uses: actions/upload-artifact@v4
+        with:
+          name: main
+          path: release/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+  # Everything a maintainer publishes, in one artifact. Nothing is published here.
+  release:
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: main
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: platform-*
+          merge-multiple: true
+          path: release/platform
+      - run: test "$(ls release/platform/*.tgz | wc -l)" -eq 3 && ls -lR release
       - uses: actions/upload-artifact@v4
         with:
-          name: textforge-node-${{ matrix.os }}-node${{ matrix.node }}
-          path: |
-            native.node
-            dist/
-            LICENSE-MIT
-            LICENSE-APACHE
-            README.md
-            Changelog.md
-          retention-days: 7
+          name: release
+          path: release/
+          retention-days: 30

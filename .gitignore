@@ -5,6 +5,7 @@
 /dist/
 /*.tgz
 /source-dist/
+/release/
 /vendor/textforge/target/
 /vendor/textforge/Cargo.lock
 /scripts/upstream/target/

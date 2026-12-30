@@ -26,7 +26,8 @@ npm run build              # native addon (release) + TypeScript
 npm test                   # every Node suite in dist/esm/tests
 npm run typecheck
 python3 scripts/check.py   # the full pre-commit matrix (below)
-npm run test:distribution  # pack, install in a clean project, test it there
+npm run package            # build and pack the tarballs to publish into release/
+npm run test:distribution  # package, install in a clean project, test there
 npm run benchmark          # binding against native Rust (docs/benchmarks.md)
 ```
 
@@ -50,7 +51,7 @@ once, for the core check.
 | `ts/tests/validation.test.ts` | Validation reports, the function catalog, function calls and booleans, and how they persist. |
 | `ts/tests/behavior.test.ts` | The new instructions together with Unicode, the nesting rule, watchers, buffers, batches, persistence and workers. |
 | `tests/*.rs` | Portable contracts: decimal-text assignments, persistence, replacement maps. |
-| `scripts/check-distribution.mjs` | The packed tarball installed in a clean project: all suites, an ESM/CommonJS smoke test and `.mts`/`.cts` type checks. `--source` rebuilds from a source archive first. |
+| `scripts/check-distribution.mjs` | The packed tarballs installed in a clean project: all suites, an ESM/CommonJS smoke test and `.mts`/`.cts` type checks. `--source` rebuilds from a source archive first. |
 
 ## Generated sources
 
@@ -84,11 +85,17 @@ own `AGENTS.md` requires maintainer approval for binding updates.
    and `node scripts/check-distribution.mjs --source`.
 4. Optionally refresh the [benchmarks](benchmarks.md) and commit the JSON.
 5. Push and wait for CI on Linux, Windows and macOS with Node.js 22 and 24.
-6. Replace `Unreleased` with the version and date, then publish from a clean
-   checkout (`npm publish`; `prepack` builds the addon for the current
-   platform) and tag it (`git tag v<version>`). Publishing and pushing are
-   maintainer actions.
+6. Replace `Unreleased` with the version and date, push, and download the `release`
+   artifact of that CI run: the tarballs of every platform, already tested.
+   Never publish from the checkout; it has the addon of one platform only.
 
-The package contains one native addon, built on the machine that runs
-`npm publish`; it works only on that OS, architecture and libc
-([compatibility](compatibility.md)).
+   ```sh
+   gh run download <run-id> --name release --dir release
+   for package in release/platform/*.tgz; do npm publish "$package"; done
+   npm publish release/textforge-node-*.tgz   # last: it depends on the others
+   ```
+7. Tag the version (`git tag v<version>`). Publishing and pushing are maintainer
+   actions.
+
+To support another platform, add it to `scripts/platforms.mjs`, `ts/loader.cts`,
+the CI matrix and the package count in the CI `release` job.

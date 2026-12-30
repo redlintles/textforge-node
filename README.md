@@ -13,6 +13,17 @@ the [changelog](Changelog.md) first. From 0.2.0: `<<name>>` in a parameter is no
 a function call. From 0.1.0, also: line numbers count from 0, and exports no
 longer create missing parent directories.
 
+## Install
+
+```sh
+npm install textforge-node
+```
+
+npm also installs the package with the native addon for your platform: Linux x64
+(glibc 2.35 or later), Windows x64 or macOS arm64. No Rust or build tools are
+needed. Keep optional dependencies enabled (no `--omit=optional`), and run the
+install on the platform that will run the code.
+
 ## Build and try
 
 Requires Node.js 22 or later, npm, and a Rust toolchain capable of building the
@@ -27,16 +38,16 @@ npm run build
 npm test
 ```
 
-To create the installable package from source:
+To create the installable packages from source:
 
 ```sh
 npm ci
-npm pack
+npm run package
 ```
 
-`npm pack` runs the release/native and TypeScript builds automatically through
-`prepack`. Install the resulting `.tgz`, which includes `dist/` and `native.node`.
-Consumers of that tarball do not need Rust or TypeScript build tools.
+This builds everything and writes two tarballs, the main package and the addon of
+the current platform. Install both:
+`npm install ./release/textforge-node-*.tgz ./release/platform/*.tgz`.
 
 ESM:
 
@@ -265,17 +276,17 @@ and run `npm run benchmark` on your machine.
 ## Distribution and development
 
 [Compatibility and distribution](docs/compatibility.md) distinguishes locally
-verified configurations from CI targets. A binary package is specific to its
-OS, architecture and libc. This repository does not publish a universal binary
-or automatically download one during installation.
+verified configurations from CI targets. The main package holds JavaScript and
+types; each platform's addon is a separate package that npm selects through
+`optionalDependencies`. No install script runs and nothing else is downloaded.
 
 ```sh
 python3 scripts/check.py     # full pre-commit matrix
-npm run test:distribution    # the packed tarball in a clean project
+npm run test:distribution    # the packed tarballs in a clean project
 npm run benchmark            # binding against native Rust
 ```
 
-`test:distribution` packs and installs the actual package in a clean temporary
+`test:distribution` packs and installs the actual packages in a clean temporary
 project, then tests ESM, CommonJS and their TypeScript declarations. Add
 `--source` to the underlying script to also rebuild a source archive outside the
 checkout. CI runs both paths. Generated methods are readable static source;

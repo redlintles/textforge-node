@@ -21,7 +21,6 @@
   },
   "files": [
     "dist",
-    "native.node",
     "README.md",
     "Changelog.md",
     "LICENSE-MIT",
@@ -42,7 +41,8 @@
     "check:generated": "python3 scripts/generate-builder.py --check",
     "check:reference": "python3 scripts/generate-reference.py --check",
     "test:distribution": "node scripts/check-distribution.mjs",
-    "prepack": "npm run build",
+    "package": "npm run build && node scripts/package-release.mjs",
+    "prepack": "node -e \"console.error('Use npm run package: a checkout is not the published package (docs/development.md)');process.exit(1)\"",
     "benchmark": "node scripts/benchmark.mjs"
   },
   "napi": {
